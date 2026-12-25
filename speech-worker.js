@@ -1,7 +1,7 @@
 // Listens to speech inside the browser. No audio leaves the computer.
 // Whisper writes the words. For English, a second model then finds exactly when each word is spoken.
 import { pipeline, env, AutoProcessor, AutoModelForCTC } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-import './speech.js?v=0.6.0';
+import './speech.js?v=0.7.0';
 
 const S = self.CaptionSpeech;
 env.allowLocalModels = false;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- The phone preview shows four videos, two filmed and two drawn, each with its own caption style.
+- A bar under the phone switches between the styles. It replaces the style menu.
+- New style: Box, dark words on a white label.
+
 ## 0.6.0
 
 - The phone preview opens with a moving scene and running captions, in every style in turn.

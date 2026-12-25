@@ -54,3 +54,7 @@ Bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 [MIT](LICENSE)
+
+## Demo videos
+
+The two filmed clips in the phone preview (`demo-1.mp4`, `demo-3.mp4`) are cut from Pexels videos 7482679, 4350888 and 14252914. They are used under the [Pexels license](https://www.pexels.com/license/), not the MIT license of this project. The people in them do not endorse this tool, and their captions are made up. The two drawn scenes (`scene.js`, `scene2.js`) are part of this project.
