@@ -35,8 +35,9 @@ button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-w
 .top{background:var(--hot);color:#1c1210}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .share{position:relative;flex:none}#share{background:none;color:#1c1210;font-weight:500;display:flex;align-items:center;gap:7px;padding:8px 13px}#share svg{width:18px;height:18px}
-#ways{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:170px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 8px 28px rgb(0 0 0/.28)}
+#ways{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:290px;max-width:calc(100vw - 40px);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:14px;background:#fff;box-shadow:0 8px 28px rgb(0 0 0/.28)}
 #ways button,#ways a{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:9px;background:none;color:#1c1210;text-decoration:none;text-align:left;font-weight:500}
+#ways p{grid-column:1/-1;padding:6px 12px;font-size:14px;color:#6b5550}
 #ways button:hover,#ways a:hover{background:#ffece7}
 h1 svg{height:.72em;margin-right:.24em;vertical-align:-.04em}
 .top .in{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px 48px;align-items:center}
@@ -66,7 +67,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 <div>
 <div class="head"><h1><svg viewBox="8 14 48 36" aria-hidden="true"><path d="M15 26h20L25 50H15a7 7 0 0 1-7-7V33a7 7 0 0 1 7-7z" fill="#1c1210"/><path d="M39 14h10a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H29z" fill="#fff"/></svg>Caption Cutter</h1>
 <div class="share"><button id="share" type="button" aria-expanded="false" aria-controls="ways"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8 12 3.5 16.5 8M5 12.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</button>
-<div id="ways" hidden><button id="copylink" type="button">Copy link</button><a id="wa" target="_blank" rel="noopener">WhatsApp</a><a id="tw" target="_blank" rel="noopener">X</a></div></div></div>
+<div id="ways" hidden><p id="sharenote" role="status">Share this free tool</p><button id="copylink" type="button">Copy link</button><button id="insta" type="button">Instagram</button></div></div></div>
 <p class="intro">Choose a video and get short, timed captions for your Short or Reel.</p>
 <div id="hear">
 <div class="row"><label class="file" for="file">Choose your video<input type="file" id="file" accept="video/*,audio/*"></label>
@@ -114,9 +115,9 @@ footer{background:var(--soft)}
 <ol id="list"></ol>
 </main>
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
-<script src="captions.js?v=0.5.5"></script>
-<script src="speech.js?v=0.5.5"></script>
-<script src="draw.js?v=0.5.5"></script>
+<script src="captions.js?v=0.5.6"></script>
+<script src="speech.js?v=0.5.6"></script>
+<script src="draw.js?v=0.5.6"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -287,7 +288,7 @@ async function listen() {
   if (!busy) return;
   // In some videos the sound starts a little after the picture.
   let soundStart = 0;
-  try { soundStart = await (await import('./save-video.js?v=0.5.5')).soundStartsAt(file); } catch {}
+  try { soundStart = await (await import('./save-video.js?v=0.5.6')).soundStartsAt(file); } catch {}
   if (!busy) return;
   const total = samples.length / S.RATE;
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
@@ -295,7 +296,7 @@ async function listen() {
   const parts = S.splitAudio(samples);
   const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
-  try { worker ??= new Worker('speech-worker.js?v=0.5.5', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  try { worker ??= new Worker('speech-worker.js?v=0.5.6', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
@@ -326,12 +327,33 @@ async function listen() {
 // Sharing the website
 const SITE = 'https://yashmalhotra929-stack.github.io/caption-cutter/';
 const PITCH = 'Free captions for Shorts and Reels. No sign-up, and your video is never uploaded.';
-$('wa').href = 'https://wa.me/?text=' + encodeURIComponent(PITCH + ' ' + SITE);
-$('tw').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(PITCH) + '&url=' + encodeURIComponent(SITE);
+const link = encodeURIComponent(SITE);
+const pitch = encodeURIComponent(PITCH);
+const PLACES = [
+  ['WhatsApp', 'https://wa.me/?text=' + pitch + '%20' + link],
+  ['Telegram', 'https://t.me/share/url?url=' + link + '&text=' + pitch],
+  ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + link],
+  ['X', 'https://twitter.com/intent/tweet?text=' + pitch + '&url=' + link],
+  ['Threads', 'https://www.threads.net/intent/post?text=' + pitch + '%20' + link],
+  ['Reddit', 'https://www.reddit.com/submit?url=' + link + '&title=' + encodeURIComponent('Caption Cutter: free captions for Shorts and Reels')],
+  ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + link],
+  ['Email', 'mailto:?subject=' + encodeURIComponent('Free captions for Shorts and Reels') + '&body=' + pitch + '%0A%0A' + link],
+];
+$('ways').append(...PLACES.map(([name, href]) => {
+  const a = document.createElement('a');
+  a.textContent = name;
+  a.href = href;
+  if (!href.startsWith('mailto')) { a.target = '_blank'; a.rel = 'noopener'; }
+  a.onclick = () => shareMenu(false);
+  return a;
+}));
+async function copyLink() {
+  try { await navigator.clipboard.writeText(SITE); return true; } catch { $('sharenote').textContent = 'Copying was blocked by the browser'; return false; }
+}
 function shareMenu(open) {
   $('ways').hidden = !open;
   $('share').setAttribute('aria-expanded', open);
-  if (open) $('copylink').textContent = 'Copy link';
+  if (open) $('sharenote').textContent = 'Share this free tool';
 }
 $('share').onclick = async () => {
   // Phones and tablets have their own share sheet, with all the person's apps.
@@ -340,14 +362,12 @@ $('share').onclick = async () => {
   }
   shareMenu($('ways').hidden);
 };
-$('copylink').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(SITE);
-    $('copylink').textContent = 'Link copied';
-    setTimeout(() => shareMenu(false), 1200);
-  } catch { $('copylink').textContent = 'Copying was blocked'; }
+$('copylink').onclick = async () => { if (await copyLink()) $('sharenote').textContent = 'Link copied'; };
+// Instagram has no share link for websites, so this copies the link and opens Instagram messages.
+$('insta').onclick = () => {
+  copyLink().then((ok) => { if (ok) $('sharenote').textContent = 'Link copied. Paste it in Instagram.'; });
+  window.open('https://www.instagram.com/direct/inbox/', '_blank', 'noopener');
 };
-$('wa').onclick = $('tw').onclick = () => shareMenu(false);
 document.addEventListener('click', (e) => { if (!e.target.closest('.share')) shareMenu(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ways').hidden) { shareMenu(false); $('share').focus(); } });
 
@@ -372,7 +392,7 @@ $('film').onclick = async () => {
   $('filmnote').textContent = 'Getting ready…';
   let message = 'Something went wrong while saving. Try again, or try a shorter video.';
   try {
-    const { saveVideo } = await import('./save-video.js?v=0.5.5');
+    const { saveVideo } = await import('./save-video.js?v=0.5.6');
     await D.loadFonts();
     const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,

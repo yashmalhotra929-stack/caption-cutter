@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.6
+
+- More places to share: Instagram, Telegram, Facebook, Threads, Reddit, LinkedIn and email.
+
 ## 0.5.5
 
 - A Share button.
