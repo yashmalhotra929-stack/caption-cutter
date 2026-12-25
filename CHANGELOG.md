@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+
+- A logo, a tab icon, and a picture for shared links.
+
 ## 0.5.3
 
 - Word times on the timing check: 95% within 0.07 seconds of the voice.

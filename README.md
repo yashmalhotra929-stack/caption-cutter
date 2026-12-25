@@ -1,3 +1,5 @@
+<img src="icon-180.png" width="72" alt="Caption Cutter logo">
+
 # Caption Cutter
 
 Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens to the speech and writes the captions. Free, and it runs in your browser: your video is never uploaded.

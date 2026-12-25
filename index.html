@@ -5,6 +5,16 @@
 <title>Caption Cutter</title>
 <meta name="claude:search" content="A free caption tool for Shorts and Reels. Choose a video and it writes captions from the speech, or paste a transcript. Play them in a phone preview, set the style, size and place, then save the video with captions on it, or copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon-32.png?v=1" sizes="32x32" type="image/png">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1">
+<meta name="description" content="Free captions for Shorts and Reels, written from the speech in your video. No sign-up, and your video is never uploaded.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Caption Cutter">
+<meta property="og:description" content="Free captions for Shorts and Reels, written from the speech in your video. No sign-up, and your video is never uploaded.">
+<meta property="og:url" content="https://yashmalhotra929-stack.github.io/caption-cutter/">
+<meta property="og:image" content="https://yashmalhotra929-stack.github.io/caption-cutter/share.png?v=1">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800&family=Pinyon+Script&family=Rubik:wght@400;500;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1311);--ink:light-dark(#1c1210,#fff3ef);--line:light-dark(#8d7772,#927b75);--soft:light-dark(#ffece7,#35211d);--hot:#ff5a43}
@@ -23,6 +33,7 @@ button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-w
 <body>
 <style>
 .top{background:var(--hot);color:#1c1210}
+h1 svg{height:.72em;margin-right:.24em;vertical-align:-.04em}
 .top .in{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px 48px;align-items:center}
 textarea{width:100%;height:210px;margin:6px 0 14px;padding:14px;border:0;border-radius:12px;background:#fff;color:#1c1210;resize:vertical;display:block}
 label{font-weight:500}.intro{margin-bottom:18px}
@@ -47,7 +58,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </style>
 <section class="top"><div class="in">
 <div>
-<h1>Caption Cutter</h1>
+<h1><svg viewBox="8 14 48 36" aria-hidden="true"><path d="M15 26h20L25 50H15a7 7 0 0 1-7-7V33a7 7 0 0 1 7-7z" fill="#1c1210"/><path d="M39 14h10a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H29z" fill="#fff"/></svg>Caption Cutter</h1>
 <p class="intro">Choose a video and get short, timed captions for your Short or Reel.</p>
 <div id="hear">
 <div class="row"><label class="file" for="file">Choose your video<input type="file" id="file" accept="video/*,audio/*"></label>
@@ -95,9 +106,9 @@ footer{background:var(--soft)}
 <ol id="list"></ol>
 </main>
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
-<script src="captions.js?v=0.5.3"></script>
-<script src="speech.js?v=0.5.3"></script>
-<script src="draw.js?v=0.5.3"></script>
+<script src="captions.js?v=0.5.4"></script>
+<script src="speech.js?v=0.5.4"></script>
+<script src="draw.js?v=0.5.4"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -268,7 +279,7 @@ async function listen() {
   if (!busy) return;
   // In some videos the sound starts a little after the picture.
   let soundStart = 0;
-  try { soundStart = await (await import('./save-video.js?v=0.5.3')).soundStartsAt(file); } catch {}
+  try { soundStart = await (await import('./save-video.js?v=0.5.4')).soundStartsAt(file); } catch {}
   if (!busy) return;
   const total = samples.length / S.RATE;
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
@@ -276,7 +287,7 @@ async function listen() {
   const parts = S.splitAudio(samples);
   const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
-  try { worker ??= new Worker('speech-worker.js?v=0.5.3', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  try { worker ??= new Worker('speech-worker.js?v=0.5.4', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
@@ -325,7 +336,7 @@ $('film').onclick = async () => {
   $('filmnote').textContent = 'Getting ready…';
   let message = 'Something went wrong while saving. Try again, or try a shorter video.';
   try {
-    const { saveVideo } = await import('./save-video.js?v=0.5.3');
+    const { saveVideo } = await import('./save-video.js?v=0.5.4');
     await D.loadFonts();
     const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,
