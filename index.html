@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Caption Cutter</title>
-<meta name="claude:search" content="A free caption tool for Shorts and Reels. Paste a transcript, choose how long each caption is, play it in a phone preview, fix any line, and copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
+<meta name="claude:search" content="A free caption tool for Shorts and Reels. Choose a video and it writes captions from the speech, or paste a transcript. Play them in a phone preview, fix any line, and copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
 <style>
@@ -31,6 +31,10 @@ label{font-weight:500}.intro{margin-bottom:18px}
 .opts input[type=checkbox]{width:20px;height:20px;accent-color:#1c1210;vertical-align:-4px;margin:0 6px 0 0}
 .opts select{border:0;background:#fff;color:#1c1210}
 .opts input[type=text]{width:84px;min-height:44px;border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#1c1210}
+#hear,#full{margin-bottom:20px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row select{border:0;background:#fff;color:#1c1210;margin-left:4px}.top a{color:inherit;font-weight:500}
+.top button:disabled{opacity:.45;cursor:default}#stage{margin-top:10px}
+progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c1210}
 .phone{width:min(250px,100%);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
 #say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font-weight:800;font-size:23px;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000;overflow-wrap:anywhere}
@@ -42,8 +46,16 @@ label{font-weight:500}.intro{margin-bottom:18px}
 <section class="top"><div class="in">
 <div>
 <h1>Caption Cutter</h1>
-<p class="intro">Paste a transcript. Get short, timed captions for your Short or Reel.</p>
-<label for="src">Transcript, SRT or VTT</label>
+<p class="intro">Choose a video and get short, timed captions for your Short or Reel.</p>
+<div id="hear">
+<div class="row"><label class="file" for="file">Choose your video<input type="file" id="file" accept="video/*,audio/*"></label>
+<label for="lang">Spoken in <select id="lang"></select></label>
+<button id="listen" type="button">Write captions</button><button id="sample" type="button">Try a sample</button><button id="cancel" type="button" hidden>Cancel</button></div>
+<progress id="bar" max="1" value="0" hidden aria-label="Progress"></progress>
+<p id="stage" role="status">The first time, it downloads a speech model of about 80 MB. Your video is never uploaded.</p>
+</div>
+<p id="full" hidden>To write captions straight from a video, open the <a href="https://yashmalhotra929-stack.github.io/caption-cutter/">full website</a>.</p>
+<label for="src">Or paste a transcript, SRT or VTT</label>
 <textarea id="src" spellcheck="false"></textarea>
 <div class="opts">
 <label for="words">Words at a time <select id="words"><option value="auto" selected>1 or 2, 3 if short</option><option value="1">1</option><option value="2">Up to 2</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="0">No limit</option></select></label>
@@ -56,7 +68,7 @@ label{font-weight:500}.intro{margin-bottom:18px}
 </div>
 <div>
 <div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
-<div class="play"><button id="play" type="button">Play</button><label class="file" for="file">Add your video<input type="file" id="file" accept="video/*"></label></div>
+<div class="play"><button id="play" type="button">Play</button></div>
 </div>
 </div></section>
 <style>
@@ -78,15 +90,23 @@ footer{background:var(--soft)}
 </main>
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
 <script src="captions.js"></script>
+<script src="speech.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const C = window.CaptionCutter;
+const S = window.CaptionSpeech;
 const KEY = 'caption-cutter';
+const LANGUAGES = ['English', 'Hindi', 'Arabic', 'French', 'German', 'Indonesian', 'Italian', 'Portuguese', 'Russian', 'Spanish', 'Turkish', 'Urdu'];
+const MAX_MINUTES = 10;
+const MODEL_BYTES = 80e6;
 const SAMPLE = '0:00 Um, most people never start a channel because they wait to feel ready.\n0:04 You will not feel ready. Post the first video anyway.\n0:08 Then fix one thing in the next one.';
 let captions = [], playing = false, clock = 0, last = 0, url = '';
+let media = null, spoken = null, worker = null, busy = false;
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+$('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLowerCase())));
+$('lang').value = saved.lang ?? 'english';
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
 $('words').value = saved.words ?? 'auto';
@@ -98,7 +118,10 @@ $('rep').checked = saved.rep ?? true;
 function cut() {
   const dur = $('dur').value.trim();
   const goodDur = /^\d+(:\d{1,2}){0,2}$/.test(dur);
+  // Exact word times are used until the transcript is edited by hand.
+  const exact = spoken && spoken.text === $('src').value;
   const result = C.cut($('src').value, {
+    words: exact ? spoken.words : null,
     maxChars: Number($('max').value), maxWords: $('words').value === 'auto' ? 2 : Number($('words').value),
     allowShortExtra: $('words').value === 'auto', removeFillers: $('um').checked, removeRepeats: $('rep').checked,
     uppercase: $('up').checked, duration: goodDur ? C.toSeconds(dur) : 0,
@@ -109,6 +132,7 @@ function cut() {
   let note = 'Click any line to fix its words.';
   if (dur && !goodDur) note = 'Write the video length like 0:45.';
   else if (!captions.length) note = 'Paste a transcript above to begin.';
+  else if (exact) note = 'Check the words: the tool can mishear names and slang. ' + note;
   else if (result.kind === 'plain') note = 'Your text has no times, so these are estimates. ' + (goodDur ? '' : 'Add the video length to get closer. ') + 'A transcript with times will match your voice better.';
   else if ($('src').value === SAMPLE) note = 'This is a sample. Paste your own transcript above.';
   if (result.repeatsRemoved) note = 'Repeated lines were removed. ' + note;
@@ -126,7 +150,7 @@ function cut() {
     return li;
   }));
   show();
-  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
 }
 const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
@@ -154,19 +178,100 @@ $('play').onclick = async () => {
 };
 $('file').onchange = () => {
   const file = $('file').files[0];
-  if (!file) return;
+  if (file) setMedia(file);
+};
+function setMedia(file) {
+  media = file;
   stop();
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(file);
   $('vid').src = url;
   $('vid').hidden = false;
-};
+  $('listen').disabled = busy;
+  $('stage').textContent = 'Ready: ' + (file.name || 'sample') + '. Press Write captions.';
+}
 $('vid').onloadedmetadata = () => {
   const s = Math.round($('vid').duration);
   if (!Number.isFinite(s)) return;
   $('dur').value = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   cut();
 };
+async function decode(file) {
+  const context = new OfflineAudioContext(1, 1, S.RATE);
+  const audio = await context.decodeAudioData(await file.arrayBuffer());
+  const mix = new Float32Array(audio.length);
+  for (let c = 0; c < audio.numberOfChannels; c++) {
+    const channel = audio.getChannelData(c);
+    for (let i = 0; i < mix.length; i++) mix[i] += channel[i] / audio.numberOfChannels;
+  }
+  return mix;
+}
+function setBusy(on) {
+  busy = on;
+  $('listen').disabled = on || !media;
+  $('sample').disabled = $('file').disabled = $('lang').disabled = on;
+  $('cancel').hidden = $('bar').hidden = !on;
+  if (on) $('bar').removeAttribute('value');
+}
+function finish(message) { setBusy(false); $('stage').textContent = message; }
+function quit(message) { worker?.terminate(); worker = null; finish(message); }
+async function listen() {
+  if (busy || !media) return;
+  const file = media;
+  setBusy(true);
+  $('stage').textContent = 'Reading the sound…';
+  let samples;
+  try { samples = await decode(file); } catch { return finish('This browser could not read the sound in that file. Try an MP4 or MP3 file.'); }
+  if (!busy) return;
+  const total = samples.length / S.RATE;
+  if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
+  if (S.loudness(samples, 0, samples.length) < 0.0005) return finish('That video has no sound to listen to.');
+  const parts = S.splitAudio(samples);
+  const words = [];
+  try { worker ??= new Worker('speech-worker.js', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
+  worker.onmessage = ({ data }) => {
+    if (data.type === 'download') {
+      $('bar').value = Math.min(0.99, data.bytes / MODEL_BYTES);
+      $('stage').textContent = 'Getting the speech model ready: ' + Math.round(data.bytes / 1e6) + ' MB of about 80 MB';
+    } else if (data.type === 'listening') {
+      if (data.piece) $('bar').value = data.piece / parts.length; else $('bar').removeAttribute('value');
+      $('stage').textContent = 'Listening' + (parts.length > 1 ? ': part ' + (data.piece + 1) + ' of ' + parts.length : '') + '. Keep this page open.';
+    } else if (data.type === 'words') {
+      const part = parts[data.piece];
+      words.push(...S.cleanWords(data.chunks, part.from / S.RATE, (part.to - part.from) / S.RATE));
+    } else if (data.type === 'done') {
+      if (!words.length) return finish('No speech was found in that video.');
+      spoken = { words, text: S.toTranscript(words) };
+      $('src').value = spoken.text;
+      cut();
+      seek(0);
+      finish('Done. ' + words.length + ' words found. Press Play to check them.');
+    } else if (data.type === 'error') {
+      console.error(data.message);
+      quit('Something went wrong while listening. Check your internet connection and try again.');
+    }
+  };
+  const pieces = parts.map((part) => samples.slice(part.from, part.to));
+  worker.postMessage({ pieces, language: $('lang').value }, pieces.map((piece) => piece.buffer));
+}
+$('listen').onclick = listen;
+$('listen').disabled = true;
+$('cancel').onclick = () => quit('Stopped.');
+$('sample').onclick = async () => {
+  try {
+    const answer = await fetch('sample.mp3');
+    if (!answer.ok) throw new Error('missing');
+    $('lang').value = 'english';
+    setMedia(await answer.blob());
+    listen();
+  } catch { $('stage').textContent = 'The sample could not load. Choose your own video instead.'; }
+};
+$('lang').onchange = cut;
+if (window.self !== window.top) { // the speech model cannot load inside embedded previews
+  $('hear').hidden = true;
+  $('full').hidden = false;
+}
 const output = () => {
   const kept = captions.filter((c) => c.text.trim());
   return $('fmt').value === 'srt' ? C.toSRT(kept) : C.toVTT(kept);

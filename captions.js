@@ -163,17 +163,18 @@
   }
 
   // allowShortExtra: one word more than maxWords when the words are short
-  // options: maxChars, maxWords (0 = no limit), allowShortExtra, removeFillers, removeRepeats, uppercase, duration (seconds)
+  // words: [{ text, start, end }] to use exact word times instead of the input text
+  // options: words, maxChars, maxWords (0 = no limit), allowShortExtra, removeFillers, removeRepeats, uppercase, duration (seconds)
   function cut(input, options) {
     const opts = Object.assign({ maxChars: 24, maxWords: 0, allowShortExtra: false, removeFillers: true, removeRepeats: true, uppercase: false, duration: 0 }, options);
-    const parsed = parse(input, opts.duration);
+    const parsed = opts.words ? { kind: 'speech', cues: [] } : parse(input, opts.duration);
     let cues = parsed.cues;
     if (opts.removeRepeats) cues = cues.map((cue) => Object.assign({}, cue, { text: removeRepeats(cue.text) }));
     const repeatsRemoved = cues.some((cue, i) => cue.text !== parsed.cues[i].text);
     if (repeatsRemoved && parsed.kind === 'plain' && !(opts.duration > 0)) {
       cues[0].end = Math.max(1, countWords(cues[0].text) / WORDS_PER_SECOND);
     }
-    let words = timeWords(cues);
+    let words = opts.words || timeWords(cues);
     if (opts.removeFillers) words = words.filter((word) => !isFiller(word.text));
 
     const sentences = [];

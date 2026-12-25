@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Writes captions from the speech in a video, inside the browser.
+
 ## 0.1.1
 
 - Adds a limit on words per caption. The page starts at 1 or 2 words, or 3 when they are short.
