@@ -6,7 +6,7 @@ Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens
 
 ## Use it
 
-1. Open **[Caption Cutter](https://yashmalhotra929-stack.github.io/caption-cutter/)** in your browser. There is nothing to install.
+1. Open **[Caption Cutter](https://caption-cutter.github.io/)** in your browser. There is nothing to install.
 2. Choose your video, pick the language and press Write captions. Or paste a transcript.
 3. Choose how many words show at a time, then press Play to preview.
 4. Click any line to fix its words.

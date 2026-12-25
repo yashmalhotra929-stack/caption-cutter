@@ -12,8 +12,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Caption Cutter">
 <meta property="og:description" content="Free captions for Shorts and Reels, written from the speech in your video. No sign-up, and your video is never uploaded.">
-<meta property="og:url" content="https://yashmalhotra929-stack.github.io/caption-cutter/">
-<meta property="og:image" content="https://yashmalhotra929-stack.github.io/caption-cutter/share.png?v=1">
+<script>if (location.hostname === 'yashmalhotra929-stack.github.io') location.replace('https://caption-cutter.github.io/' + location.search + location.hash);</script>
+<meta property="og:url" content="https://caption-cutter.github.io/">
+<meta property="og:image" content="https://caption-cutter.github.io/share.png?v=1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800&family=Pinyon+Script&family=Rubik:wght@400;500;800&display=swap">
 <style>
@@ -97,7 +98,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 <progress id="bar" max="1" value="0" hidden aria-label="Progress"></progress>
 <p id="stage" role="status">The first time, it downloads speech models of about 175 MB (80 MB for other languages than English). Your video is never uploaded.</p>
 </div>
-<p id="full" hidden>To write captions straight from a video, open the <a href="https://yashmalhotra929-stack.github.io/caption-cutter/">full website</a>.</p>
+<p id="full" hidden>To write captions straight from a video, open the <a href="https://caption-cutter.github.io/">full website</a>.</p>
 <label for="src">Or paste a transcript, SRT or VTT</label>
 <textarea id="src" spellcheck="false"></textarea>
 <div class="opts">
@@ -127,7 +128,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 #list li.on{background:var(--soft)}
 #list input{width:100%;min-height:44px;border:0;background:none;border-radius:6px;padding:6px}
 time{font-variant-numeric:tabular-nums;font-size:14px}
-footer{background:var(--soft)}
+footer{background:var(--soft)}footer a{color:inherit;font-weight:500}footer p+p{margin-top:8px}
 </style>
 <main class="in">
 <div id="export"><button id="film" type="button" class="main">Save video with captions</button> <button id="stopfilm" type="button" hidden>Cancel</button>
@@ -138,11 +139,11 @@ footer{background:var(--soft)}
 <p id="note" role="status"></p>
 <ol id="list"></ol>
 </main>
-<footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
-<script src="captions.js?v=0.8.1"></script>
-<script src="speech.js?v=0.8.1"></script>
-<script src="scene.js?v=0.8.1"></script>
-<script src="draw.js?v=0.8.1"></script>
+<footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p><p><a href="https://github.com/yashmalhotra929-stack/caption-cutter">Free and open source: see the code</a></p></div></footer>
+<script src="captions.js?v=0.8.2"></script>
+<script src="speech.js?v=0.8.2"></script>
+<script src="scene.js?v=0.8.2"></script>
+<script src="draw.js?v=0.8.2"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -383,7 +384,7 @@ async function listen() {
   if (!busy) return;
   // In some videos the sound starts a little after the picture.
   let soundStart = 0;
-  try { soundStart = await (await import('./save-video.js?v=0.8.1')).soundStartsAt(file); } catch {}
+  try { soundStart = await (await import('./save-video.js?v=0.8.2')).soundStartsAt(file); } catch {}
   if (!busy) return;
   const total = samples.length / S.RATE;
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
@@ -391,7 +392,7 @@ async function listen() {
   const parts = S.splitAudio(samples);
   const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
-  try { worker ??= new Worker('speech-worker.js?v=0.8.1', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  try { worker ??= new Worker('speech-worker.js?v=0.8.2', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
@@ -420,7 +421,7 @@ async function listen() {
   worker.postMessage({ pieces, language: $('lang').value }, pieces.map((piece) => piece.buffer));
 }
 // Sharing the website
-const SITE = 'https://yashmalhotra929-stack.github.io/caption-cutter/';
+const SITE = 'https://caption-cutter.github.io/';
 const PITCH = 'Free captions for Shorts and Reels. No sign-up, and your video is never uploaded.';
 const link = encodeURIComponent(SITE);
 const pitch = encodeURIComponent(PITCH);
@@ -517,7 +518,7 @@ $('film').onclick = async () => {
   $('filmnote').textContent = 'Getting ready…';
   let message = 'Something went wrong while saving. Try again, or try a shorter video.';
   try {
-    const { saveVideo } = await import('./save-video.js?v=0.8.1');
+    const { saveVideo } = await import('./save-video.js?v=0.8.2');
     await D.loadFonts();
     const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,

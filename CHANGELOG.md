@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- New web address: https://caption-cutter.github.io/. The old one sends people there.
+
 ## 0.8.1
 
 - The bar in the phone is now a row of dots at the bottom. The dot of the current video is wider and fills up as it plays.
