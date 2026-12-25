@@ -37,17 +37,17 @@ label{font-weight:500}.intro{margin-bottom:18px}
 progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c1210}
 .phone{width:min(250px,100%);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
-#say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font:800 31px/1.05 'Inter Tight',Rubik,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 2px 10px rgb(0 0 0/.55)}
+#say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font:800 calc(38px*var(--k,.66))/1.05 'Inter Tight',Rubik,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 2px 10px rgb(0 0 0/.55)}
 #say span{display:inline-block;max-width:100%}
 #say.pop{animation:pop .16s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.88);opacity:.3}}
-#say.highlight span{-webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:none}
+#say.highlight span{-webkit-text-stroke:calc(7px*var(--k,.66)) #000;paint-order:stroke fill;text-shadow:none}
 #say.highlight .now{color:#ffe14d}
 #say.aesthetic{inset:auto 8px 22%;display:flex;flex-direction:column;align-items:center;line-height:.86;letter-spacing:-.045em;color:#fffaf5}
 #say.aesthetic span{white-space:nowrap;opacity:0;transform:translateY(14px);filter:blur(5px);transition:opacity .13s,transform .2s cubic-bezier(.2,.9,.3,1),filter .16s}
 #say.aesthetic .said{opacity:1;transform:none;filter:none}
-#say.aesthetic .fancy{font:400 50px/.8 'Pinyon Script',cursive;letter-spacing:0;padding:0 .2em;z-index:1}
-#say.aesthetic .fancy:first-child{margin:0 34% -5px 0}#say.aesthetic .fancy:last-child{margin:2px 0 0 34%}
+#say.aesthetic .fancy{font:400 calc(52px*var(--k,.66))/.8 'Pinyon Script',cursive;letter-spacing:0;padding:0 .2em;z-index:1}
+#say.aesthetic .fancy:first-child{margin:0 calc(34%*var(--k,.66)) -3px 0}#say.aesthetic .fancy:last-child{margin:2px 0 0 calc(34%*var(--k,.66))}
 @media(prefers-reduced-motion:reduce){#say.pop{animation:none}#say.aesthetic span{transition:none}}
 .play select{border:0;background:#fff;color:#1c1210}
 .play{align-items:center;display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
@@ -80,7 +80,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 <div>
 <div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
-<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label></div>
+<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="size">Size <select id="size"><option value=".5">Small</option><option value=".66">Medium</option><option value="1">Large</option></select></label></div>
 </div>
 </div></section>
 <style>
@@ -119,6 +119,7 @@ let media = null, spoken = null, worker = null, busy = false, drawn = '';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 $('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLowerCase())));
 $('lang').value = saved.lang ?? 'english';
+$('size').value = saved.size ?? '.66';
 $('look').value = saved.look ?? 'aesthetic';
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
@@ -164,7 +165,7 @@ function cut() {
     return li;
   }));
   show();
-  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, size: $('size').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
 }
 const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
@@ -175,16 +176,17 @@ function show(t = now()) {
 }
 // Aesthetic style: the key word is bold and as big as fits, a small word beside it is in script.
 function arrange(spans, list) {
-  const room = $('say').clientWidth;
+  const scale = Number($('size').value);
+  const room = $('say').clientWidth * scale;
   const weak = list.map((word) => list.length > 1 && C.isWeak(word.text));
   if (weak.every(Boolean)) weak[weak.length - 1] = false;
   spans.forEach((span, n) => {
     if (weak[n]) { span.className = 'fancy'; return; }
-    const biggest = list.length > 2 ? 40 : 66;
+    const biggest = (list.length > 2 ? 40 : 66) * scale;
     span.style.fontSize = biggest + 'px';
     const width = span.scrollWidth || room;
     let size = Math.min(biggest, (biggest * room * 0.97) / width);
-    if (list.length === 2 && n === 0 && !weak[1]) { size = Math.min(size, 38); span.style.fontWeight = 500; } // quiet, then loud
+    if (list.length === 2 && n === 0 && !weak[1]) { size = Math.min(size, 38 * scale); span.style.fontWeight = 500; } // quiet, then loud
     span.style.fontSize = size + 'px';
   });
 }
@@ -193,6 +195,7 @@ function draw(i, t) {
   const say = $('say');
   const c = captions[i];
   const look = $('look').value;
+  say.style.setProperty('--k', $('size').value);
   const key = c ? i + look + c.text : '';
   if (key !== drawn) {
     drawn = key;
@@ -327,7 +330,7 @@ $('sample').onclick = async () => {
     listen();
   } catch { $('stage').textContent = 'The sample could not load. Choose your own video instead.'; }
 };
-$('lang').onchange = $('look').onchange = () => { drawn = ''; cut(); };
+$('lang').onchange = $('look').onchange = $('size').onchange = () => { drawn = ''; cut(); };
 if (window.self !== window.top) { // the speech model cannot load inside embedded previews
   $('hear').hidden = true;
   $('full').hidden = false;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Smaller captions, with a size setting.
+
 ## 0.3.0
 
 - Starts captions when the sound really starts, using the pauses in the speech.
