@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Caption Cutter</title>
-<meta name="claude:search" content="A free caption tool for Shorts and Reels. Choose a video and it writes captions from the speech, or paste a transcript. Play them in a phone preview, fix any line, and copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
+<meta name="claude:search" content="A free caption tool for Shorts and Reels. Choose a video and it writes captions from the speech, or paste a transcript. Play them in a phone preview, set the style, size and place, then save the video with captions on it, or copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800&family=Pinyon+Script&family=Rubik:wght@400;500;800&display=swap">
 <style>
@@ -35,21 +35,10 @@ label{font-weight:500}.intro{margin-bottom:18px}
 .row select{border:0;background:#fff;color:#1c1210;margin-left:4px}.top a{color:inherit;font-weight:500}
 .top button:disabled{opacity:.45;cursor:default}#stage{margin-top:10px}
 progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c1210}
-.phone{width:min(250px,100%);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
+.phone{box-sizing:content-box;width:234px;max-width:calc(100% - 16px);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
-#say{position:absolute;inset:auto 10px auto;top:73%;translate:0 -50%;text-align:center;color:#fff;font:800 calc(38px*var(--k,.66))/1.05 'Inter Tight',Rubik,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 2px 10px rgb(0 0 0/.55)}
-#say span{display:inline-block;max-width:100%}
-#say.pop{animation:pop .16s cubic-bezier(.2,1.4,.4,1)}
-@keyframes pop{from{transform:scale(.88);opacity:.3}}
-#say.highlight span{-webkit-text-stroke:calc(7px*var(--k,.66)) #000;paint-order:stroke fill;text-shadow:none}
-#say.highlight .now{color:#ffe14d}
-#say.aesthetic{display:flex;flex-direction:column;align-items:center;line-height:.86;letter-spacing:-.045em;color:#fffaf5}
-#say.aesthetic span{white-space:nowrap;opacity:0;transform:translateY(14px);filter:blur(5px);transition:opacity .13s,transform .2s cubic-bezier(.2,.9,.3,1),filter .16s}
-#say.aesthetic .said{opacity:1;transform:none;filter:none}
-#say.aesthetic .fancy{font:400 calc(52px*var(--k,.66))/.8 'Pinyon Script',cursive;letter-spacing:0;padding:0 .2em;z-index:1}
-#say.aesthetic .fancy:first-child{margin:0 calc(34%*var(--k,.66)) -3px 0}#say.aesthetic .fancy:last-child{margin:2px 0 0 calc(34%*var(--k,.66))}
-@media(prefers-reduced-motion:reduce){#say.pop{animation:none}#say.aesthetic span{transition:none}}
-.play .wide{flex-basis:100%;text-align:center}.play input[type=range]{width:min(220px,100%);display:block;margin:auto;min-height:44px;accent-color:#1c1210}
+#say{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.play .wide{flex-basis:100%;text-align:center}.play input[type=range]{width:min(220px,100%);display:block;margin:auto;min-height:36px;accent-color:#1c1210}
 .play select{border:0;background:#fff;color:#1c1210}
 .play{align-items:center;display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .top button,.top .file{background:#1c1210;color:#fff;border-color:#1c1210}
@@ -80,13 +69,15 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 </div>
 <div>
-<div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
-<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="size">Size <select id="size"><option value=".5">Small</option><option value=".66">Medium</option><option value="1">Large</option><option value="custom" hidden>Custom</option></select></label><label for="scale" class="wide">Drag to size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label><label for="place" class="wide">Move up or down <input type="range" id="place" min="12" max="88" value="27"> <span id="placen"></span></label></div>
+<div class="phone"><video id="vid" playsinline hidden></video><canvas id="say" role="img"></canvas></div>
+<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="scale" class="wide">Caption size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label><label for="place" class="wide">Move up or down <input type="range" id="place" min="12" max="88" value="27"> <span id="placen"></span></label></div>
 </div>
 </div></section>
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.bar h2{margin-right:auto}
 #note{margin-bottom:14px}
+#export{margin-bottom:26px}#export p{margin-top:8px}#film{font-size:18px;min-height:52px;padding:10px 22px}#film:disabled{opacity:.45;cursor:default}
+.bar button.main{background:var(--bg);color:var(--ink);border-color:var(--line)}
 #list{list-style:none;margin:0;padding:0;columns:2 380px;column-gap:32px}
 #list li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;break-inside:avoid;border-bottom:1px solid var(--soft);border-radius:8px;padding:2px 6px}
 #list li.on{background:var(--soft)}
@@ -95,6 +86,8 @@ time{font-variant-numeric:tabular-nums;font-size:14px}
 footer{background:var(--soft)}
 </style>
 <main class="in">
+<div id="export"><button id="film" type="button" class="main">Save video with captions</button> <button id="stopfilm" type="button" hidden>Cancel</button>
+<progress id="filmbar" max="1" value="0" hidden aria-label="Saving progress"></progress><p id="filmnote" role="status"></p></div>
 <div class="bar"><h2 id="count"></h2>
 <select id="fmt" aria-label="File format"><option value="srt">SRT</option><option value="vtt">VTT</option></select>
 <button id="copy" type="button" class="main">Copy captions</button><button id="save" type="button">Download file</button></div>
@@ -104,18 +97,20 @@ footer{background:var(--soft)}
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
 <script src="captions.js"></script>
 <script src="speech.js"></script>
+<script src="draw.js"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
 const C = window.CaptionCutter;
 const S = window.CaptionSpeech;
+const D = window.CaptionDraw;
 const KEY = 'caption-cutter';
 const LANGUAGES = ['English', 'Hindi', 'Arabic', 'French', 'German', 'Indonesian', 'Italian', 'Portuguese', 'Russian', 'Spanish', 'Turkish', 'Urdu'];
 const MAX_MINUTES = 10;
 const MODEL_BYTES = 80e6;
 const SAMPLE = '0:00 Um, most people never start a channel because they wait to feel ready.\n0:04 You will not feel ready. Post the first video anyway.\n0:08 Then fix one thing in the next one.';
 let captions = [], playing = false, clock = 0, last = 0, url = '';
-let media = null, spoken = null, worker = null, busy = false, drawn = '';
+let media = null, spoken = null, worker = null, busy = false, saving = null;
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 $('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLowerCase())));
@@ -131,19 +126,15 @@ $('um').checked = saved.um ?? true;
 $('up').checked = saved.up ?? false;
 $('rep').checked = saved.rep ?? true;
 
-// The slider holds the size; the menu holds three ready-made sizes.
 function setSize(percent) {
   $('scale').value = percent;
   $('scalen').textContent = $('scale').value + '%';
-  const ready = [...$('size').options].find((o) => Math.round(o.value * 100) === Number($('scale').value));
-  $('size').value = ready ? ready.value : 'custom';
 }
 // How high the captions sit: 0% is the bottom of the video, 100% is the top.
 function setPlace(percent) {
   $('place').value = percent;
   const height = Number($('place').value);
   $('placen').textContent = height < 38 ? 'Low' : height > 62 ? 'High' : 'Middle';
-  $('say').style.top = 100 - height + '%';
 }
 function save() {
   try {
@@ -151,7 +142,7 @@ function save() {
   } catch {}
 }
 // A new look or size keeps the lines that were fixed by hand.
-function restyle() { drawn = ''; show(); save(); }
+function restyle() { show(); save(); }
 function cut() {
   const dur = $('dur').value.trim();
   const goodDur = /^\d+(:\d{1,2}){0,2}$/.test(dur);
@@ -164,7 +155,6 @@ function cut() {
     uppercase: $('up').checked, duration: goodDur ? C.toSeconds(dur) : 0,
   });
   captions = result.captions;
-  drawn = '';
   $('maxn').textContent = $('max').value + ' letters';
   $('count').textContent = captions.length + (captions.length === 1 ? ' caption' : ' captions');
   let note = 'Click any line to fix its words.';
@@ -182,7 +172,7 @@ function cut() {
     time.textContent = C.formatTime(c.start, '.').slice(3, 10);
     input.value = c.text;
     input.setAttribute('aria-label', 'Caption ' + (i + 1));
-    input.oninput = () => { c.text = input.value; c.words = null; drawn = ''; show(); };
+    input.oninput = () => { c.words = D.retime(c, input.value); c.text = input.value; show(); };
     input.onfocus = () => { if (!playing) seek(c.start); };
     li.append(time, input);
     return li;
@@ -194,52 +184,17 @@ const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
 function show(t = now()) {
   const i = captions.findIndex((c) => t >= c.start - 0.001 && t < c.end);
-  draw(i, t);
+  const canvas = $('say');
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * ratio;
+  canvas.height = canvas.clientHeight * ratio;
+  drawOn(canvas.getContext('2d'), canvas.width, canvas.height, t, captions, style());
+  canvas.setAttribute('aria-label', i < 0 ? 'No caption now' : captions[i].text);
   [...$('list').children].forEach((li, n) => li.classList.toggle('on', n === i));
 }
-// Aesthetic style: the key word is bold and as big as fits, a small word beside it is in script.
-function arrange(spans, list) {
-  const scale = $('scale').value / 100;
-  const room = $('say').clientWidth * Math.min(1, scale);
-  const weak = list.map((word) => list.length > 1 && C.isWeak(word.text));
-  if (weak.every(Boolean)) weak[weak.length - 1] = false;
-  spans.forEach((span, n) => {
-    if (weak[n]) { span.className = 'fancy'; return; }
-    const biggest = (list.length > 2 ? 40 : 66) * scale;
-    span.style.fontSize = biggest + 'px';
-    const width = span.scrollWidth || room;
-    let size = Math.min(biggest, (biggest * room * 0.97) / width);
-    if (list.length === 2 && n === 0 && !weak[1]) { size = Math.min(size, 38 * scale); span.style.fontWeight = 500; } // quiet, then loud
-    span.style.fontSize = size + 'px';
-  });
-}
-// Shows one caption, with the word being spoken marked.
-function draw(i, t) {
-  const say = $('say');
-  const c = captions[i];
-  const look = $('look').value;
-  say.style.setProperty('--k', $('scale').value / 100);
-  const key = c ? i + look + c.text : '';
-  if (key !== drawn) {
-    drawn = key;
-    const list = c ? c.words || c.text.split(' ').map((text) => ({ text, start: Infinity })) : [];
-    say.replaceChildren(...list.flatMap((word, n) => {
-      const span = document.createElement('span');
-      span.textContent = word.text;
-      return n ? [' ', span] : [span];
-    }));
-    say.className = look;
-    void say.offsetWidth; // restarts the animation
-    if (c && look !== 'aesthetic') say.classList.add('pop');
-    if (look === 'aesthetic') arrange([...say.children], list);
-  }
-  if (!c) return;
-  if (look === 'aesthetic') { // each word arrives as it is spoken
-    [...say.children].forEach((span, n) => span.classList.toggle('said', !n || !c.words || c.words[n].start <= t + 0.04));
-  }
-  if (!c.words) return;
-  const now = c.words.findLastIndex((word) => word.start <= t + 0.02);
-  [...say.children].forEach((span, n) => span.classList.toggle('now', n === now));
+const style = () => ({ look: $('look').value, scale: $('scale').value / 100, up: $('place').value / 100, isWeak: C.isWeak });
+function drawOn(ctx, width, height, t, list, options) {
+  D.drawCaption(ctx, width, height, list[D.captionAt(list, t)], t, options);
 }
 function stop() { playing = false; $('play').textContent = 'Play'; $('vid').pause(); }
 function tick(ts) {
@@ -274,6 +229,9 @@ function setMedia(file) {
   $('stage').textContent = 'Ready: ' + (file.name || 'sample') + '. Press Write captions.';
 }
 $('vid').onloadedmetadata = () => {
+  const { videoWidth, videoHeight } = $('vid');
+  document.querySelector('.phone').style.aspectRatio = videoWidth ? videoWidth + '/' + videoHeight : '';
+  filmReady();
   const s = Math.round($('vid').duration);
   if (!Number.isFinite(s)) return;
   $('dur').value = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -297,7 +255,7 @@ function setBusy(on) {
   $('cancel').hidden = $('bar').hidden = !on;
   if (on) $('bar').removeAttribute('value');
 }
-function finish(message) { setBusy(false); $('stage').textContent = message; }
+function finish(message) { setBusy(false); filmReady(); $('stage').textContent = message; }
 function quit(message) { worker?.terminate(); worker = null; finish(message); }
 async function listen() {
   if (busy || !media) return;
@@ -341,6 +299,52 @@ async function listen() {
   const pieces = parts.map((part) => samples.slice(part.from, part.to));
   worker.postMessage({ pieces, language: $('lang').value }, pieces.map((piece) => piece.buffer));
 }
+// Saving the video with the captions on it
+const FILM_HINT = 'You get a new video with these captions, in this style, size and place.';
+function filmReady() {
+  const ready = media && $('vid').videoWidth && captions.length && !busy && !saving;
+  $('film').disabled = !ready;
+  if (!saving) $('filmnote').textContent = ready ? FILM_HINT : media && !$('vid').videoWidth ? 'This file has only sound. Choose a video to save one with captions.' : 'Choose a video and write its captions first.';
+}
+$('film').onclick = async () => {
+  if (saving || !media) return;
+  stop();
+  saving = new AbortController();
+  const file = media;
+  const list = structuredClone(captions.filter((c) => c.text.trim()));
+  const look = style();
+  const controls = ['film', 'listen', 'sample', 'file', 'play'];
+  controls.forEach((id) => { $(id).disabled = true; });
+  $('stopfilm').hidden = $('filmbar').hidden = false;
+  $('filmbar').value = 0;
+  $('filmnote').textContent = 'Getting ready…';
+  let message = 'Something went wrong while saving. Try again, or try a shorter video.';
+  try {
+    const { saveVideo } = await import('./save-video.js');
+    await D.loadFonts();
+    const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
+      signal: saving.signal,
+      onProgress: (part) => {
+        $('filmbar').value = part;
+        $('filmnote').textContent = 'Saving: ' + Math.round(part * 100) + '%. Keep this page open.';
+      },
+    });
+    const name = (file.name || 'video').replace(/\.[^.]+$/, '') + '-captions.' + made.extension;
+    download(made.blob, name);
+    message = 'Done. ' + name + ' is in your downloads.' + (made.silent ? ' The sound could not be kept, so add it in your editor.' : '');
+  } catch (error) {
+    if (saving.signal.aborted) message = 'Stopped.';
+    else if (error.constructor.name === 'SaveError') message = error.message;
+    else console.error(error);
+  }
+  saving = null;
+  controls.forEach((id) => { $(id).disabled = false; });
+  $('stopfilm').hidden = $('filmbar').hidden = true;
+  filmReady();
+  $('filmnote').textContent = message;
+};
+$('stopfilm').onclick = () => saving?.abort();
+$('export').hidden = window.self !== window.top;
 $('listen').onclick = listen;
 $('listen').disabled = true;
 $('cancel').onclick = () => quit('Stopped.');
@@ -355,8 +359,7 @@ $('sample').onclick = async () => {
 };
 $('lang').onchange = save;
 $('look').onchange = restyle;
-$('size').onchange = () => { setSize(Math.round($('size').value * 100)); restyle(); };
-$('place').oninput = () => { setPlace($('place').value); save(); };
+$('place').oninput = () => { setPlace($('place').value); restyle(); };
 $('scale').oninput = () => { setSize($('scale').value); restyle(); };
 if (window.self !== window.top) { // the speech model cannot load inside embedded previews
   $('hear').hidden = true;
@@ -374,15 +377,18 @@ $('copy').onclick = async () => {
   } catch { $('note').textContent = 'Your browser blocked copying. Try again, or use another browser.'; }
 };
 $('save').hidden = window.self !== window.top; // embedded previews block downloads
-$('save').onclick = () => {
+function download(blob, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([output()], { type: 'text/plain' }));
-  a.download = 'captions.' + $('fmt').value;
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('save').onclick = () => download(new Blob([output()], { type: 'text/plain' }), 'captions.' + $('fmt').value);
 for (const id of ['src', 'words', 'max', 'dur', 'um', 'up', 'rep']) $(id).addEventListener('input', cut);
 cut();
+filmReady();
+D.loadFonts().then(() => show());
 }
 </script>
 </body>

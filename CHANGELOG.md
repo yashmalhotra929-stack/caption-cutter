@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Saves the video with the captions on it, inside the browser.
+- The preview takes the shape of the video and matches the saved file.
+- Replaces the size menu with the slider.
+
 ## 0.3.3
 
 - A slider to move the captions up or down.

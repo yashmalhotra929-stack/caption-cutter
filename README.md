@@ -18,9 +18,11 @@ Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens
 | SRT or VTT file, including YouTube automatic captions | Follows the file |
 | Plain text | Estimated. Add the video length to get closer |
 
-## Styles
+## Save your video
 
-The preview has three caption styles: Aesthetic, Highlight and Clean. SRT and VTT files hold the words and times only, so set the look again in your video editor.
+Pick a style (Aesthetic, Highlight or Clean), drag the sliders for size and place, then press Save video with captions. You get a new video file with the captions on it. It needs a recent Chrome, Edge or Safari. Videos larger than 1920 pixels are made smaller.
+
+SRT and VTT files hold the words and times only, not the style.
 
 ## Limits
 
@@ -39,7 +41,7 @@ console.log(toSRT(captions));
 
 ## Built with
 
-[Whisper](https://github.com/openai/whisper) speech recognition, through [Transformers.js](https://github.com/huggingface/transformers.js). The sample clip is from John F. Kennedy's 1961 inaugural address, which is in the public domain.
+[Whisper](https://github.com/openai/whisper) speech recognition, through [Transformers.js](https://github.com/huggingface/transformers.js). Videos are made with [Mediabunny](https://github.com/Vanilagy/mediabunny). The sample clip is from John F. Kennedy's 1961 inaugural address, which is in the public domain.
 
 ## Contribute
 
