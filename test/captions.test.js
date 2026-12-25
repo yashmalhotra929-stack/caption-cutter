@@ -83,3 +83,37 @@ test('writes SRT and VTT', () => {
   assert.equal(toSRT(captions), '1\n00:00:00,000 --> 00:00:01,500\nHi\n');
   assert.equal(toVTT(captions), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nHi\n');
 });
+
+test('removes phrases that YouTube gives twice, and cuts where phrases end', () => {
+  const text = 'We went outside   We went outside   and even swam!   and even swam!   ' +
+    'I met people from all over the town   I met people from all over the town   ' +
+    'to race for a very big prize    in these old cars.   to race for a very big prize    in these old cars.';
+  const wanted = 'We went outside and even swam! I met people from all over the town to race for a very big prize in these old cars.';
+  for (const input of [text, '0:08 ' + text, '0:08\n' + text.replace(/ {2,}/g, '\n')]) {
+    const result = cut(input);
+    assert.equal(allWords(result), wanted);
+    assert.equal(result.repeatsRemoved, true);
+    assert.ok(texts(result).includes('in these old cars.'));
+    texts(result).forEach((t) => assert.ok(t.length <= 24, t));
+    checkTimes(result.captions);
+  }
+  assert.equal(cut(text, { removeRepeats: false }).repeatsRemoved, false);
+});
+
+test('a single repeated line in a longer text is kept', () => {
+  const text = 'We tried it once\nTry it again\nTry it again\nThen it finally worked for all of us';
+  assert.equal(allWords(cut(text)), text.replace(/\n/g, ' '));
+});
+
+test('does not end a caption on a weak word when there is a better cut', () => {
+  const result = cut('Most people never start a channel because they wait to feel ready.');
+  texts(result).forEach((t) => assert.doesNotMatch(t, / (a|the|to|because|they)$/));
+});
+
+test('limits the words in each caption', () => {
+  const text = 'We went outside and even swam! Then we all came home.';
+  const result = cut(text, { maxWords: 2 });
+  assert.equal(allWords(result), text);
+  texts(result).forEach((t) => assert.ok(t.split(' ').length <= 2, t));
+  checkTimes(result.captions);
+});

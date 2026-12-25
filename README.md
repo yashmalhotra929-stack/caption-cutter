@@ -6,7 +6,7 @@ Turn a video transcript into short, timed captions for Shorts, Reels and TikTok.
 
 1. Download this project and open `index.html` in your browser.
 2. Paste your transcript.
-3. Choose the caption length, then press Play to preview. You can add your video to check the timing.
+3. Choose how many words show at a time, then press Play to preview. You can add your video to check the timing.
 4. Click any line to fix its words.
 5. Copy or download the SRT or VTT file and import it into your video editor.
 

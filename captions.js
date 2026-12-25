@@ -7,6 +7,9 @@
   const SLOWEST_PACE = 1.2;     // so a caption doesn't stay up through a long silence
   const FILLERS = /^(um+|uh+|uhm+|erm+|hmm+)$/i;
   const SENTENCE_END = /[.?!।…]["'”’)]*$/;
+  const PHRASE_GAP = '  '; // two or more spaces mark where a phrase ends
+  // Words that read badly at the end of a caption: "the", "to", "because"...
+  const WEAK_END = /^(a|an|the|of|to|in|on|at|for|from|with|by|and|or|but|so|if|as|than|that|because|my|your|his|her|its|our|their|is|are|was|were|i|we|they|he|she)$/i;
   const TIME = '\\d{1,3}(?::\\d{2}){1,2}(?:[.,]\\d{1,3})?';
   const TIMED_LINE = new RegExp('^[\\[(]?(' + TIME + ')[\\])]?(?:\\s*[-–:]\\s+|\\s+|$)(.*)$');
   const ARROW_LINE = new RegExp('(' + TIME + ')\\s*-->\\s*(' + TIME + ')');
@@ -58,7 +61,7 @@
       if (match && (!last || toSeconds(match[1]) >= last.start)) {
         cues.push({ start: toSeconds(match[1]), text: match[2] });
       } else if (last) {
-        last.text = (last.text + ' ' + line).trim();
+        last.text = (last.text + PHRASE_GAP + line).trim();
       }
     }
     // Two entries with the same time become one.
@@ -95,11 +98,14 @@
     const words = [];
     for (const cue of cues) {
       const parts = cue.text.split(/\s+/).filter(Boolean);
+      const phraseEnds = new Set();
+      let count = 0;
+      for (const phrase of cue.text.split(/\s{2,}|\n/)) phraseEnds.add((count += countWords(phrase)) - 1);
       const total = parts.reduce((sum, word) => sum + word.length + 2, 0);
       let at = cue.start;
-      for (const word of parts) {
+      for (const [i, word] of parts.entries()) {
         const length = ((cue.end - cue.start) * (word.length + 2)) / total;
-        words.push({ text: word, start: at, end: at + length });
+        words.push({ text: word, start: at, end: at + length, phraseEnd: phraseEnds.has(i) });
         at += length;
       }
     }
@@ -110,40 +116,59 @@
     return FILLERS.test(word.replace(/[^\p{L}\p{M}]/gu, ''));
   }
 
-  function fill(words, limit) {
-    const rows = [];
-    let row = [];
-    let size = 0;
-    for (const word of words) {
-      if (row.length && size + 1 + word.text.length > limit) {
-        rows.push(row);
-        row = [];
-        size = 0;
+  // Splits a sentence into captions, choosing the cuts that read best.
+  function split(words, limit, maxWords) {
+    const best = [{ cost: 0, from: 0 }];
+    for (let end = 1; end <= words.length; end++) {
+      let size = -1;
+      for (let from = end - 1; from >= 0; from--) {
+        size += words[from].text.length + 1;
+        if (from < end - 1 && (size > limit || end - from > maxWords)) break;
+        const empty = Math.max(0, 1 - size / limit);
+        let cost = best[from].cost + 0.3 + empty * empty;
+        if (end - from === 1 && words.length > 1) cost += 0.5;
+        if (end < words.length) {
+          const last = words[end - 1];
+          if (last.phraseEnd || /[,;:—–]$/.test(last.text)) cost -= 0.5;
+          else if (WEAK_END.test(last.text)) cost += 0.8;
+        }
+        if (!best[end] || cost < best[end].cost) best[end] = { cost, from };
       }
-      size += (row.length ? 1 : 0) + word.text.length;
-      row.push(word);
     }
-    if (row.length) rows.push(row);
+    const rows = [];
+    for (let end = words.length; end > 0; end = best[end].from) rows.unshift(words.slice(best[end].from, end));
     return rows;
   }
 
-  // Same number of captions, but evenly sized, so no single word is left alone.
-  function balance(words, limit) {
-    let best = fill(words, limit);
-    const count = best.length;
-    for (let size = limit - 1; size > 0; size--) {
-      const rows = fill(words, size);
-      if (rows.length > count) break;
-      best = rows;
+  // Some YouTube transcripts give every phrase twice: "A  A  B  C  B  C".
+  // Repeats are removed only when they make up a large part of the text.
+  function removeRepeats(text) {
+    const phrases = text.split(/\s{2,}|\n/).map((p) => p.trim()).filter(Boolean);
+    const kept = [];
+    for (let i = 0; i < phrases.length;) {
+      let size = Math.min(6, Math.floor((phrases.length - i) / 2));
+      for (; size > 0; size--) {
+        const first = phrases.slice(i, i + size).join(' ');
+        if (countWords(first) > 1 && first === phrases.slice(i + size, i + 2 * size).join(' ')) break;
+      }
+      kept.push(...phrases.slice(i, i + Math.max(size, 1)));
+      i += size > 0 ? size * 2 : 1;
     }
-    return best;
+    const result = kept.join(PHRASE_GAP);
+    return countWords(result) <= countWords(text) * 0.7 ? result : text;
   }
 
-  // options: maxChars, removeFillers, uppercase, duration (seconds)
+  // options: maxChars, maxWords (0 = no limit), removeFillers, removeRepeats, uppercase, duration (seconds)
   function cut(input, options) {
-    const opts = Object.assign({ maxChars: 24, removeFillers: true, uppercase: false, duration: 0 }, options);
+    const opts = Object.assign({ maxChars: 24, maxWords: 0, removeFillers: true, removeRepeats: true, uppercase: false, duration: 0 }, options);
     const parsed = parse(input, opts.duration);
-    let words = timeWords(parsed.cues);
+    let cues = parsed.cues;
+    if (opts.removeRepeats) cues = cues.map((cue) => Object.assign({}, cue, { text: removeRepeats(cue.text) }));
+    const repeatsRemoved = cues.some((cue, i) => cue.text !== parsed.cues[i].text);
+    if (repeatsRemoved && parsed.kind === 'plain' && !(opts.duration > 0)) {
+      cues[0].end = Math.max(1, countWords(cues[0].text) / WORDS_PER_SECOND);
+    }
+    let words = timeWords(cues);
     if (opts.removeFillers) words = words.filter((word) => !isFiller(word.text));
 
     const sentences = [];
@@ -157,7 +182,7 @@
       }
     });
 
-    const captions = sentences.flatMap((part) => balance(part, opts.maxChars)).map((row) => {
+    const captions = sentences.flatMap((part) => split(part, opts.maxChars, opts.maxWords || Infinity)).map((row) => {
       const text = row.map((word) => word.text).join(' ');
       return {
         start: row[0].start,
@@ -172,7 +197,7 @@
       const wanted = Math.max(caption.end, caption.start + 0.5);
       caption.end = next ? Math.max(caption.start, Math.min(wanted, next.start)) : wanted;
     });
-    return { kind: parsed.kind, captions };
+    return { kind: parsed.kind, captions, repeatsRemoved };
   }
 
   function formatTime(seconds, separator) {
