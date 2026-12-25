@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timing check</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 16px}pre{white-space:pre-wrap;font-size:13px}</style>
+</head>
+<body>
+<h1>Timing check</h1>
+<p>Listens to test speech and compares the start of each word with its real time. For people who work on the code. It downloads about 175 MB the first time.</p>
+<button id="go">Start</button>
+<p id="out" role="status"></p>
+<pre id="more"></pre>
+<script src="../speech.js"></script>
+<script>
+const S = window.CaptionSpeech;
+const $ = (id) => document.getElementById(id);
+const plain = (text) => text.toLowerCase().replace(/[^a-z']/g, '');
+
+// Pairs the words heard with the real words, allowing for mistakes in between.
+function pair(heard, real) {
+  const rows = Array.from({ length: heard.length + 1 }, () => new Uint16Array(real.length + 1));
+  for (let i = heard.length - 1; i >= 0; i--) for (let j = real.length - 1; j >= 0; j--) {
+    rows[i][j] = heard[i] === real[j] ? rows[i + 1][j + 1] + 1 : Math.max(rows[i + 1][j], rows[i][j + 1]);
+  }
+  const pairs = [];
+  for (let i = 0, j = 0; i < heard.length && j < real.length;) {
+    if (heard[i] === real[j]) pairs.push([i++, j++]);
+    else if (rows[i + 1][j] >= rows[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  $('out').textContent = 'Running…';
+  const began = performance.now();
+  const real = await (await fetch('words.json')).json();
+  const context = new OfflineAudioContext(1, 1, S.RATE);
+  const samples = (await context.decodeAudioData(await (await fetch('speech.mp3')).arrayBuffer())).getChannelData(0);
+  const parts = S.splitAudio(samples);
+  const words = [];
+  const exact = [];
+  const worker = new Worker('../speech-worker.js', { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    if (data.type === 'words') {
+      exact.push(data.exact);
+      words.push(...data.words.map((w) => ({ ...w, start: w.start + parts[data.piece].from / S.RATE })));
+      $('out').textContent = 'Part ' + (data.piece + 1) + ' of ' + parts.length;
+    } else if (data.type === 'error') $('out').textContent = 'Error: ' + data.message;
+    else if (data.type === 'done') {
+      const pairs = pair(words.map((w) => plain(w.text)), real.map((w) => plain(w[0])));
+      const errors = pairs.map(([i, j]) => words[i].start - real[j][1]);
+      const size = errors.map(Math.abs).sort((a, b) => a - b);
+      const share = (test) => Math.round((100 * errors.filter(test).length) / errors.length) + '%';
+      $('out').textContent = 'Finished. ' + pairs.length + ' of ' + real.length + ' words matched. Middle error ' + size[size.length >> 1].toFixed(3) +
+        ' s, average ' + (size.reduce((a, b) => a + b, 0) / size.length).toFixed(3) + ' s, 95% within ' + size[Math.floor(size.length * 0.95)].toFixed(2) +
+        ' s. More than 0.1 s late: ' + share((e) => e > 0.1) + '. More than 0.2 s early: ' + share((e) => e < -0.2) +
+        '. Exact parts: ' + exact.filter(Boolean).length + ' of ' + exact.length + '. Time: ' + Math.round((performance.now() - began) / 1000) + ' s for ' + Math.round(samples.length / S.RATE) + ' s of sound.';
+      $('more').textContent = pairs.map(([i, j], n) => words[i].text + ' ' + real[j][1].toFixed(2) + ' ' + (errors[n] >= 0 ? '+' : '') + errors[n].toFixed(2)).join(' | ');
+    }
+  };
+  worker.onerror = (e) => { $('out').textContent = 'Error: ' + e.message; };
+  const pieces = parts.map((p) => samples.slice(p.from, p.to));
+  worker.postMessage({ pieces, language: 'english' }, pieces.map((p) => p.buffer));
+};
+</script>
+</body>
+</html>

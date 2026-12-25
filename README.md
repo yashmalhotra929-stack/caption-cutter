@@ -20,14 +20,14 @@ Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens
 
 ## Save your video
 
-Pick a style (Aesthetic, Highlight or Clean), drag the sliders for size, place and timing, then press Save video with captions. You get a new video file with the captions on it. It needs a recent Chrome, Edge or Safari. Videos larger than 1920 pixels are made smaller.
+Pick a style (Aesthetic, Highlight or Clean), drag the sliders for size and place, then press Save video with captions. You get a new video file with the captions on it. It needs a recent Chrome, Edge or Safari. Videos larger than 1920 pixels are made smaller.
 
 SRT and VTT files hold the words and times only, not the style.
 
 ## Limits
 
-- Speech recognition uses a small model, so it can mishear names, slang, and speech over loud music. Always check the words.
-- The first time, it downloads a model of about 80 MB. Videos can be up to 10 minutes.
+- Speech recognition uses small models, so it can mishear names, slang, and speech over loud music. Always check the words.
+- The first time, it downloads about 175 MB of speech models (80 MB for languages other than English). Videos can be up to 10 minutes.
 - When you paste a transcript, word times inside each line are estimated from word length.
 - Languages written without spaces, such as Chinese and Japanese, are not split yet.
 
@@ -41,7 +41,7 @@ console.log(toSRT(captions));
 
 ## Built with
 
-[Whisper](https://github.com/openai/whisper) speech recognition, through [Transformers.js](https://github.com/huggingface/transformers.js). Videos are made with [Mediabunny](https://github.com/Vanilagy/mediabunny). The sample clip is from John F. Kennedy's 1961 inaugural address, which is in the public domain.
+[Whisper](https://github.com/openai/whisper) speech recognition and [wav2vec 2.0](https://huggingface.co/facebook/wav2vec2-base-960h) for exact word times, through [Transformers.js](https://github.com/huggingface/transformers.js). Videos are made with [Mediabunny](https://github.com/Vanilagy/mediabunny). The sample clip is from John F. Kennedy's 1961 inaugural address, which is in the public domain. The timing check also uses a [LibriVox](https://librivox.org) reading of Sense and Sensibility, also in the public domain.
 
 ## Contribute
 

@@ -54,7 +54,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 <label for="lang">Spoken in <select id="lang"></select></label>
 <button id="listen" type="button">Write captions</button><button id="sample" type="button">Try a sample</button><button id="cancel" type="button" hidden>Cancel</button></div>
 <progress id="bar" max="1" value="0" hidden aria-label="Progress"></progress>
-<p id="stage" role="status">The first time, it downloads a speech model of about 80 MB. Your video is never uploaded.</p>
+<p id="stage" role="status">The first time, it downloads speech models of about 175 MB (80 MB for other languages than English). Your video is never uploaded.</p>
 </div>
 <p id="full" hidden>To write captions straight from a video, open the <a href="https://yashmalhotra929-stack.github.io/caption-cutter/">full website</a>.</p>
 <label for="src">Or paste a transcript, SRT or VTT</label>
@@ -70,7 +70,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 <div>
 <div class="phone"><video id="vid" playsinline hidden></video><canvas id="say" role="img"></canvas></div>
-<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="scale" class="wide">Caption size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label><label for="place" class="wide">Move up or down <input type="range" id="place" min="12" max="88" value="27"> <span id="placen"></span></label><label for="late" class="wide">Caption timing <input type="range" id="late" min="-100" max="100" step="5" value="0"> <span id="laten"></span></label></div>
+<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="scale" class="wide">Caption size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label><label for="place" class="wide">Move up or down <input type="range" id="place" min="12" max="88" value="27"> <span id="placen"></span></label></div>
 </div>
 </div></section>
 <style>
@@ -107,7 +107,7 @@ const D = window.CaptionDraw;
 const KEY = 'caption-cutter';
 const LANGUAGES = ['English', 'Hindi', 'Arabic', 'French', 'German', 'Indonesian', 'Italian', 'Portuguese', 'Russian', 'Spanish', 'Turkish', 'Urdu'];
 const MAX_MINUTES = 10;
-const MODEL_BYTES = 80e6;
+
 const SAMPLE = '0:00 Um, most people never start a channel because they wait to feel ready.\n0:04 You will not feel ready. Post the first video anyway.\n0:08 Then fix one thing in the next one.';
 let captions = [], playing = false, clock = 0, last = 0, url = '';
 let media = null, spoken = null, worker = null, busy = false, saving = null;
@@ -117,7 +117,6 @@ $('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLow
 $('lang').value = saved.lang ?? 'english';
 setSize(saved.scale ?? 66);
 setPlace(saved.place ?? 27);
-setLate(0);
 $('look').value = saved.look ?? 'aesthetic';
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
@@ -137,14 +136,6 @@ function setPlace(percent) {
   const height = Number($('place').value);
   $('placen').textContent = height < 38 ? 'Low' : height > 62 ? 'High' : 'Middle';
 }
-// Moves all captions earlier or later than the voice, in seconds.
-function late() { return $('late').value / 100; }
-function setLate(hundredths) {
-  $('late').value = hundredths;
-  $('laten').textContent = !late() ? 'Matches the voice' : Math.abs(late()).toFixed(2) + (late() < 0 ? ' s earlier' : ' s later');
-  [...$('list').children].forEach((li, i) => { li.querySelector('time').textContent = clockText(captions[i]); });
-}
-function clockText(c) { return C.formatTime(c.start + late(), '.').slice(3, 10); }
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, scale: $('scale').value, place: $('place').value, max: $('max').value, words: $('words').value, dur: $('dur').value.trim(), um: $('um').checked, up: $('up').checked, rep: $('rep').checked }));
@@ -178,11 +169,11 @@ function cut() {
     const li = document.createElement('li');
     const time = document.createElement('time');
     const input = document.createElement('input');
-    time.textContent = clockText(c);
+    time.textContent = C.formatTime(c.start, '.').slice(3, 10);
     input.value = c.text;
     input.setAttribute('aria-label', 'Caption ' + (i + 1));
     input.oninput = () => { c.words = D.retime(c, input.value); c.text = input.value; show(); };
-    input.onfocus = () => { if (!playing) seek(Math.max(0, c.start + late())); };
+    input.onfocus = () => { if (!playing) seek(c.start); };
     li.append(time, input);
     return li;
   }));
@@ -192,12 +183,12 @@ function cut() {
 const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
 function show(t = now()) {
-  const i = D.captionAt(captions, t - late());
+  const i = D.captionAt(captions, t);
   const canvas = $('say');
   const ratio = window.devicePixelRatio || 1;
   canvas.width = canvas.clientWidth * ratio;
   canvas.height = canvas.clientHeight * ratio;
-  drawOn(canvas.getContext('2d'), canvas.width, canvas.height, t - late(), captions, style());
+  drawOn(canvas.getContext('2d'), canvas.width, canvas.height, t, captions, style());
   canvas.setAttribute('aria-label', i < 0 ? 'No caption now' : captions[i].text);
   [...$('list').children].forEach((li, n) => li.classList.toggle('on', n === i));
 }
@@ -228,7 +219,6 @@ $('file').onchange = () => {
 };
 function setMedia(file) {
   media = file;
-  setLate(0);
   stop();
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(file);
@@ -284,23 +274,24 @@ async function listen() {
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
   if (S.loudness(samples, 0, samples.length) < 0.0005) return finish('That video has no sound to listen to.');
   const parts = S.splitAudio(samples);
+  const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
   try { worker ??= new Worker('speech-worker.js', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
-      $('bar').value = Math.min(0.99, data.bytes / MODEL_BYTES);
-      $('stage').textContent = 'Getting the speech model ready: ' + Math.round(data.bytes / 1e6) + ' MB of about 80 MB';
+      $('bar').value = Math.min(0.99, data.bytes / 1e6 / size);
+      $('stage').textContent = 'Getting the speech models ready: ' + Math.round(data.bytes / 1e6) + ' MB of about ' + size + ' MB';
     } else if (data.type === 'listening') {
       if (data.piece) $('bar').value = data.piece / parts.length; else $('bar').removeAttribute('value');
       $('stage').textContent = 'Listening' + (parts.length > 1 ? ': part ' + (data.piece + 1) + ' of ' + parts.length : '') + '. Keep this page open.';
     } else if (data.type === 'words') {
       const part = parts[data.piece];
-      words.push(...S.cleanWords(data.chunks, part.from / S.RATE, (part.to - part.from) / S.RATE));
+      const from = part.from / S.RATE + soundStart;
+      words.push(...data.words.map((w) => ({ ...w, start: w.start + from, end: w.end + from })));
     } else if (data.type === 'done') {
       if (!words.length) return finish('No speech was found in that video.');
-      const aligned = S.alignWords(words, samples).map((w) => ({ ...w, start: w.start + soundStart, end: w.end + soundStart }));
-      spoken = { words: aligned, text: S.toTranscript(aligned) };
+      spoken = { words, text: S.toTranscript(words) };
       $('src').value = spoken.text;
       cut();
       seek(0);
@@ -327,7 +318,6 @@ $('film').onclick = async () => {
   const file = media;
   const list = structuredClone(captions.filter((c) => c.text.trim()));
   const look = style();
-  const shift = late();
   const controls = ['film', 'listen', 'sample', 'file', 'play'];
   controls.forEach((id) => { $(id).disabled = true; });
   $('stopfilm').hidden = $('filmbar').hidden = false;
@@ -337,7 +327,7 @@ $('film').onclick = async () => {
   try {
     const { saveVideo } = await import('./save-video.js');
     await D.loadFonts();
-    const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t - shift, list, look), {
+    const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,
       onProgress: (part) => {
         $('filmbar').value = part;
@@ -374,7 +364,6 @@ $('sample').onclick = async () => {
 };
 $('lang').onchange = save;
 $('look').onchange = restyle;
-$('late').oninput = () => { setLate($('late').value); show(); };
 $('place').oninput = () => { setPlace($('place').value); restyle(); };
 $('scale').oninput = () => { setSize($('scale').value); restyle(); };
 if (window.self !== window.top) { // the speech model cannot load inside embedded previews
@@ -382,8 +371,7 @@ if (window.self !== window.top) { // the speech model cannot load inside embedde
   $('full').hidden = false;
 }
 const output = () => {
-  const kept = captions.filter((c) => c.text.trim() && c.end + late() > 0)
-    .map((c) => ({ ...c, start: Math.max(0, c.start + late()), end: c.end + late() }));
+  const kept = captions.filter((c) => c.text.trim());
   return $('fmt').value === 'srt' ? C.toSRT(kept) : C.toVTT(kept);
 };
 $('copy').onclick = async () => {

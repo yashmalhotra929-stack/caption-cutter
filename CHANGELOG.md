@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- English captions use a second model that finds exactly when each word is spoken.
+- Removes the timing slider.
+- A timing check in `bench/`.
+
 ## 0.4.1
 
 - Much closer word timing: about 0.05 seconds from the voice on the sample clip, down from about 0.2.

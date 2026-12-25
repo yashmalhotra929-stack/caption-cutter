@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { RATE, splitAudio, cleanWords, alignWords, toTranscript } = require('../speech.js');
+const { RATE, splitAudio, cleanWords, alignWords, spell, exactTimes, toTranscript } = require('../speech.js');
 const { cut } = require('../captions.js');
 
 test('short audio stays in one piece', () => {
@@ -69,4 +69,32 @@ test('keeps every word in order and with some length', () => {
   });
   assert.ok(fixed[3].start < 1.5, 'a long word starts early enough to fit before the pause');
   assert.ok(Math.abs(fixed[4].start - 3) < 0.04);
+});
+
+test('spells numbers the way they are said', () => {
+  assert.equal(spell('1938,'), 'NINETEEN THIRTY EIGHT');
+  assert.equal(spell('$2,500'), 'TWO THOUSAND FIVE HUNDRED DOLLARS');
+  assert.equal(spell('90%'), 'NINETY PERCENT');
+  assert.equal(spell('2005'), 'TWO THOUSAND FIVE');
+  assert.equal(spell('3.5'), 'THREE POINT FIVE');
+  assert.equal(spell("Café's"), "CAFE'S");
+  assert.equal(spell('नमस्ते'), '');
+});
+
+test('finds exact times from the letters', () => {
+  const size = 32;
+  const frames = 100;
+  const logits = new Float32Array(frames * size);
+  for (let f = 0; f < frames; f++) logits[f * size] = 8; // silence
+  const put = (f, letter) => { logits[f * size] = 0; logits[f * size + letter] = 8; };
+  put(20, 11); put(22, 10); // HI at 0.4 s
+  put(30, 4);
+  put(60, 7); put(63, 15); put(66, 15); // ALL at 1.2 s
+  const words = [{ text: 'Hi,', start: 0.7, end: 1 }, { text: 'all', start: 1.6, end: 1.8 }];
+  const fixed = exactTimes(words, logits, size, new Float32Array(RATE * 2));
+  assert.ok(Math.abs(fixed[0].start - 0.35) < 1e-6, String(fixed[0].start));
+  assert.ok(Math.abs(fixed[1].start - 1.15) < 1e-6, String(fixed[1].start));
+  assert.ok(fixed[0].end <= fixed[1].start);
+  assert.equal(exactTimes([{ text: 'zebra', start: 0, end: 1 }], logits, size, new Float32Array(RATE * 2)), null);
+  assert.equal(exactTimes([], logits, size, new Float32Array(10)), null);
 });
