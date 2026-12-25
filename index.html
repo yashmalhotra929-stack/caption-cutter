@@ -49,6 +49,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 #say.aesthetic .fancy{font:400 calc(52px*var(--k,.66))/.8 'Pinyon Script',cursive;letter-spacing:0;padding:0 .2em;z-index:1}
 #say.aesthetic .fancy:first-child{margin:0 calc(34%*var(--k,.66)) -3px 0}#say.aesthetic .fancy:last-child{margin:2px 0 0 calc(34%*var(--k,.66))}
 @media(prefers-reduced-motion:reduce){#say.pop{animation:none}#say.aesthetic span{transition:none}}
+.play .wide{flex-basis:100%;text-align:center}.play input[type=range]{width:min(220px,100%);display:block;margin:auto;min-height:44px;accent-color:#1c1210}
 .play select{border:0;background:#fff;color:#1c1210}
 .play{align-items:center;display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .top button,.top .file{background:#1c1210;color:#fff;border-color:#1c1210}
@@ -80,7 +81,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 <div>
 <div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
-<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="size">Size <select id="size"><option value=".5">Small</option><option value=".66">Medium</option><option value="1">Large</option></select></label></div>
+<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label><label for="size">Size <select id="size"><option value=".5">Small</option><option value=".66">Medium</option><option value="1">Large</option><option value="custom" hidden>Custom</option></select></label><label for="scale" class="wide">Drag to size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label></div>
 </div>
 </div></section>
 <style>
@@ -119,7 +120,7 @@ let media = null, spoken = null, worker = null, busy = false, drawn = '';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 $('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLowerCase())));
 $('lang').value = saved.lang ?? 'english';
-$('size').value = saved.size ?? '.66';
+setSize(saved.scale ?? 66);
 $('look').value = saved.look ?? 'aesthetic';
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
@@ -129,6 +130,20 @@ $('um').checked = saved.um ?? true;
 $('up').checked = saved.up ?? false;
 $('rep').checked = saved.rep ?? true;
 
+// The slider holds the size; the menu holds three ready-made sizes.
+function setSize(percent) {
+  $('scale').value = percent;
+  $('scalen').textContent = $('scale').value + '%';
+  const ready = [...$('size').options].find((o) => Math.round(o.value * 100) === Number($('scale').value));
+  $('size').value = ready ? ready.value : 'custom';
+}
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, scale: $('scale').value, max: $('max').value, words: $('words').value, dur: $('dur').value.trim(), um: $('um').checked, up: $('up').checked, rep: $('rep').checked }));
+  } catch {}
+}
+// A new look or size keeps the lines that were fixed by hand.
+function restyle() { drawn = ''; show(); save(); }
 function cut() {
   const dur = $('dur').value.trim();
   const goodDur = /^\d+(:\d{1,2}){0,2}$/.test(dur);
@@ -165,7 +180,7 @@ function cut() {
     return li;
   }));
   show();
-  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, size: $('size').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
+  save();
 }
 const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
@@ -176,8 +191,8 @@ function show(t = now()) {
 }
 // Aesthetic style: the key word is bold and as big as fits, a small word beside it is in script.
 function arrange(spans, list) {
-  const scale = Number($('size').value);
-  const room = $('say').clientWidth * scale;
+  const scale = $('scale').value / 100;
+  const room = $('say').clientWidth * Math.min(1, scale);
   const weak = list.map((word) => list.length > 1 && C.isWeak(word.text));
   if (weak.every(Boolean)) weak[weak.length - 1] = false;
   spans.forEach((span, n) => {
@@ -195,7 +210,7 @@ function draw(i, t) {
   const say = $('say');
   const c = captions[i];
   const look = $('look').value;
-  say.style.setProperty('--k', $('size').value);
+  say.style.setProperty('--k', $('scale').value / 100);
   const key = c ? i + look + c.text : '';
   if (key !== drawn) {
     drawn = key;
@@ -330,7 +345,10 @@ $('sample').onclick = async () => {
     listen();
   } catch { $('stage').textContent = 'The sample could not load. Choose your own video instead.'; }
 };
-$('lang').onchange = $('look').onchange = $('size').onchange = () => { drawn = ''; cut(); };
+$('lang').onchange = save;
+$('look').onchange = restyle;
+$('size').onchange = () => { setSize(Math.round($('size').value * 100)); restyle(); };
+$('scale').oninput = () => { setSize($('scale').value); restyle(); };
 if (window.self !== window.top) { // the speech model cannot load inside embedded previews
   $('hear').hidden = true;
   $('full').hidden = false;
