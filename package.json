@@ -1,6 +1,6 @@
 {
   "name": "caption-cutter",
-  "version": "0.5.6",
+  "version": "0.5.8",
   "description": "Turn a video or transcript into short, timed captions",
   "main": "captions.js",
   "scripts": { "test": "node --test" },

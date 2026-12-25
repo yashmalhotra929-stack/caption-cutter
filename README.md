@@ -45,6 +45,8 @@ console.log(toSRT(captions));
 
 [Whisper](https://github.com/openai/whisper) speech recognition and [wav2vec 2.0](https://huggingface.co/facebook/wav2vec2-base-960h) for exact word times, through [Transformers.js](https://github.com/huggingface/transformers.js). Videos are made with [Mediabunny](https://github.com/Vanilagy/mediabunny). The sample clip is from John F. Kennedy's 1961 inaugural address, which is in the public domain. The timing check also uses a [LibriVox](https://librivox.org) reading of Sense and Sensibility, also in the public domain.
 
+Share icons are from [Font Awesome Free](https://fontawesome.com) (CC BY 4.0). The app logos belong to their owners.
+
 ## Contribute
 
 Bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

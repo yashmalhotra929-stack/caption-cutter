@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.8
+
+- App logos in the share menu, opening in a small window.
+
 ## 0.5.6
 
 - More places to share: Instagram, Telegram, Facebook, Threads, Reddit, LinkedIn and email.
