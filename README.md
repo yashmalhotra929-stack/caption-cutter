@@ -4,7 +4,7 @@ Turn a video transcript into short, timed captions for Shorts, Reels and TikTok.
 
 ## Use it
 
-1. Download this project and open `index.html` in your browser.
+1. Open **[Caption Cutter](https://yashmalhotra929-stack.github.io/caption-cutter/)** in your browser. There is nothing to install.
 2. Paste your transcript.
 3. Choose how many words show at a time, then press Play to preview. You can add your video to check the timing.
 4. Click any line to fix its words.
