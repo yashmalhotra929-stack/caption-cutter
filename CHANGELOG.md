@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- A slider to move the captions up or down.
+
 ## 0.3.2
 
 - A slider for the caption size. Changing the style or size no longer resets lines fixed by hand.
