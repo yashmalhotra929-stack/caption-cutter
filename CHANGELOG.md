@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.9
+
+- App names pop up over the logos in the share menu.
+
 ## 0.5.8
 
 - App logos in the share menu, opening in a small window.
