@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { RATE, splitAudio, cleanWords, alignWords, spell, exactTimes, toTranscript } = require('../speech.js');
+const { RATE, splitAudio, cleanWords, alignWords, spell, hearLetters, exactTimes, toTranscript } = require('../speech.js');
 const { cut } = require('../captions.js');
 
 test('short audio stays in one piece', () => {
@@ -97,4 +97,25 @@ test('finds exact times from the letters', () => {
   assert.ok(fixed[0].end <= fixed[1].start);
   assert.equal(exactTimes([{ text: 'zebra', start: 0, end: 1 }], logits, size, new Float32Array(RATE * 2)), null);
   assert.equal(exactTimes([], logits, size, new Float32Array(10)), null);
+});
+
+test('hears letters in short pieces, with every frame in its place', async () => {
+  const samples = new Float32Array(RATE * 21.5).fill(0.1);
+  const sizes = [];
+  // This stand-in model answers with one frame too few, like the real one, and marks each frame with its first sample.
+  samples.forEach((_, i) => { samples[i] = i / samples.length; });
+  const { logits, size } = await hearLetters(samples, async (part) => {
+    sizes.push(part.length / RATE);
+    const frames = part.length / 320 - 1;
+    const data = new Float32Array(frames * 32);
+    for (let f = 0; f < frames; f++) data[f * 32 + 1] = part[f * 320];
+    return { data, size: 32 };
+  });
+  assert.equal(size, 32);
+  assert.equal(logits.length / 32, Math.floor(samples.length / 320));
+  assert.ok(sizes.every((s) => s <= 9.1) && sizes.length >= 3);
+  for (let f = 0; f < logits.length / 32; f++) {
+    if (logits[f * 32] === 5) continue;
+    assert.ok(Math.abs(logits[f * 32 + 1] - samples[f * 320]) < 1e-6, 'frame ' + f);
+  }
 });

@@ -190,6 +190,30 @@
     return text;
   }
 
+  // The letter model hears best in short pieces of even loudness. Sizes are whole frames, so times stay right.
+  async function hearLetters(samples, model) {
+    const hop = RATE * FRAME;
+    let size = 32;
+    const frames = Math.floor(samples.length / hop);
+    const all = [];
+    let from = 0;
+    for (const { to } of splitAudio(samples, 9, 5)) {
+      const end = to >= samples.length ? frames : Math.min(frames, Math.round(to / hop));
+      if (end <= from) continue;
+      const answer = end - from >= 5 ? await model(samples.slice(from * hop, end * hop)) : { data: new Float32Array(0), size };
+      size = answer.size;
+      for (let f = 0; f < end - from; f++) {
+        const row = answer.data.subarray(f * size, (f + 1) * size);
+        if (row.length === size) all.push(row);
+        else { const blank = new Float32Array(size); blank[BLANK] = 5; all.push(blank); }
+      }
+      from = end;
+    }
+    const logits = new Float32Array(all.length * size);
+    all.forEach((row, f) => logits.set(row, f * size));
+    return { logits, size };
+  }
+
   // logits: one row of `size` numbers for each frame. Returns [{ start, end, score }] in seconds, or null.
   function fitWords(texts, logits, size) {
     const frames = Math.floor(logits.length / size);
@@ -262,6 +286,25 @@
     const scores = fit.map((word) => word.score).sort((a, b) => a - b);
     if (scores[Math.floor(scores.length / 2)] < -2.5) return null;
     const onsets = findOnsets(samples);
+    // Where the letters fit badly for several words in a row, use the times from the first model,
+    // kept between the well-placed words around them.
+    const rough = alignWords(words, samples);
+    for (let i = 0; i < fit.length;) {
+      let to = i;
+      while (to < fit.length && fit[to].score < -3) to++;
+      if (to - i >= 3) {
+        const from = i ? fit[i - 1].end : 0;
+        const until = to < fit.length ? fit[to].start : samples.length / RATE;
+        const step = (until - from) / (to - i);
+        for (let k = i; k < to; k++) {
+          const guess = rough[k].start + LEAD;
+          const low = Math.max(from, k > i ? fit[k - 1].start + 0.05 : from);
+          const high = until - (to - k) * Math.min(0.08, step);
+          fit[k] = { ...fit[k], start: Math.max(low, Math.min(guess, high)), end: Math.min(until, Math.max(guess, low) + 0.4) };
+        }
+      }
+      i = Math.max(to, i + 1);
+    }
     const starts = fit.map((word, i) => {
       // After a pause, the sound of a word can start just before its first clear letter.
       const onset = onsets.findLast(({ at }) => at < word.start && word.start - at < 0.4 && (!i || fit[i - 1].end <= at + 0.04));
@@ -293,7 +336,7 @@
     return lines.join('\n');
   }
 
-  const api = { RATE, loudness, splitAudio, cleanWords, findOnsets, alignWords, spell, readLetters, fitWords, exactTimes, toTranscript };
+  const api = { RATE, loudness, splitAudio, cleanWords, findOnsets, alignWords, spell, readLetters, hearLetters, fitWords, exactTimes, toTranscript };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CaptionSpeech = api;
 })(typeof window !== 'undefined' ? window : globalThis);
