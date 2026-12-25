@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- The phone preview opens with a moving scene and running captions, in every style in turn.
+
 ## 0.5.9
 
 - App names pop up over the logos in the share menu.
