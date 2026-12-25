@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- The style bar is now inside the phone, with arrows on both sides to slide between styles.
+- Three new drawn scenes with much more movement: a perfume ad, the evening train and a night drive. The filmed clips, the balloons and the Box style are gone.
+
 ## 0.7.0
 
 - The phone preview shows four videos, two filmed and two drawn, each with its own caption style.

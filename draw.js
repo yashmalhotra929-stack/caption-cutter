@@ -61,10 +61,9 @@
     }
   }
 
-  // Words in rows. Highlight marks the word being spoken. Box puts a white label behind each row.
+  // Words in rows. Highlight marks the word being spoken.
   function drawRows(ctx, box, words, t, look) {
     const highlight = look === 'highlight';
-    const boxed = look === 'box';
     const { width, unit, scale } = box;
     let size = 38 * scale * unit;
     const measure = () => {
@@ -81,7 +80,7 @@
       if (row && row.width + gap + widths[n] <= width * 0.91) { row.items.push(n); row.width += gap + widths[n]; }
       else rows.push({ items: [n], width: widths[n] });
     });
-    const line = size * (boxed ? 1.34 : 1.08);
+    const line = size * 1.08;
     const top = place(box, rows.length * line);
     const now = words.findLastIndex((word) => word.start <= t + 0.02);
     const pop = 0.88 + 0.12 * easeOut((t - words[0].start + 0.05) / 0.16);
@@ -93,21 +92,13 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 7 * scale * unit;
     ctx.strokeStyle = '#000';
-    if (boxed) {
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      rows.forEach((row, r) => {
-        const pad = Math.min(size * 0.32, (width - row.width) / 2);
-        ctx.roundRect((width - row.width) / 2 - pad, top + r * line, row.width + pad * 2, size * 1.35, size * 0.26);
-      });
-      ctx.fill();
-    } else if (!highlight) shadow(ctx, unit);
+    if (!highlight) shadow(ctx, unit);
     for (const outline of highlight ? [true, false] : [false]) {
       rows.forEach((row, r) => {
         let x = (width - row.width) / 2;
         for (const n of row.items) {
-          const y = top + r * line + size * (boxed ? 1.01 : 0.86);
-          ctx.fillStyle = highlight && n === now ? '#ffe14d' : boxed ? '#1c1210' : '#fff';
+          const y = top + r * line + size * 0.86;
+          ctx.fillStyle = highlight && n === now ? '#ffe14d' : '#fff';
           if (outline) ctx.strokeText(words[n].text, x, y);
           else ctx.fillText(words[n].text, x, y);
           x += widths[n] + gap;

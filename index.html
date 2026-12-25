@@ -63,11 +63,16 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 .phone{box-sizing:content-box;width:234px;max-width:calc(100% - 16px);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
 #scene{position:absolute;inset:0;width:100%;height:100%}.phone video{position:relative}
-#looks{display:flex;gap:6px;margin:12px auto 0;max-width:270px}
-.top #looks button{flex:1;min-width:0;min-height:44px;padding:0;border:0;border-radius:6px;background:none;color:#1c1210;font-size:13px;font-weight:500}
-#looks i{display:block;height:6px;margin-bottom:6px;border-radius:3px;background:rgb(28 18 16/.28);overflow:hidden}
-#looks i::after{content:"";display:block;height:100%;border-radius:3px;background:#fff;transform-origin:0 0;transform:scaleX(var(--done,0))}
-.top #looks [aria-pressed=true]{font-weight:800}
+.phone::after{content:"";position:absolute;inset:0 0 auto;height:84px;background:linear-gradient(rgb(0 0 0/.5),rgb(0 0 0/0));pointer-events:none}
+#looks{position:absolute;z-index:2;inset:0 18px auto;display:flex;gap:5px}
+.top #looks button{flex:1;min-width:0;min-height:36px;padding:16px 0;border:0;border-radius:4px;background:none}
+#looks i{display:block;height:4px;border-radius:2px;background:rgb(255 255 255/.42);overflow:hidden}
+#looks i::after{content:"";display:block;height:100%;border-radius:2px;background:#fff;transform-origin:0 0;transform:scaleX(var(--done,0))}
+#lookname{position:absolute;z-index:2;top:27px;left:20px;color:#fff;font-size:14px;font-weight:500;pointer-events:none}
+.top .slide{position:absolute;z-index:2;top:50%;width:44px;height:44px;min-height:0;margin-top:-22px;padding:0;border:0;background:none;display:grid;place-items:center}
+.slide svg{width:30px;height:30px;padding:5px;border-radius:50%;background:rgb(0 0 0/.42);fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.slide:hover svg{background:rgb(0 0 0/.68)}#prev{left:2px}#next{right:2px}
+.phone button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 #say{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .play .wide{flex-basis:100%;text-align:center}.play input[type=range]{width:min(220px,100%);display:block;margin:auto;min-height:36px;accent-color:#1c1210}
 .play select{border:0;background:#fff;color:#1c1210}
@@ -103,8 +108,10 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 </div>
 <div>
-<div class="phone"><canvas id="scene" aria-hidden="true"></canvas><video id="vid" playsinline hidden></video><canvas id="say" role="img"></canvas></div>
-<div id="looks" role="group" aria-label="Caption style"></div>
+<div class="phone"><canvas id="scene" aria-hidden="true"></canvas><video id="vid" playsinline hidden></video><canvas id="say" role="img"></canvas>
+<div id="looks" role="group" aria-label="Caption style"></div><p id="lookname" aria-hidden="true"></p>
+<button id="prev" class="slide" type="button" aria-label="Previous style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+<button id="next" class="slide" type="button" aria-label="Next style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div>
 <div class="play"><button id="play" type="button">Play</button><label for="scale" class="wide">Caption size <input type="range" id="scale" min="30" max="130" value="66"> <span id="scalen"></span></label><label for="place" class="wide">Move up or down <input type="range" id="place" min="12" max="88" value="27"> <span id="placen"></span></label></div>
 </div>
 </div></section>
@@ -130,11 +137,10 @@ footer{background:var(--soft)}
 <ol id="list"></ol>
 </main>
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
-<script src="captions.js?v=0.7.0"></script>
-<script src="speech.js?v=0.7.0"></script>
-<script src="scene.js?v=0.7.0"></script>
-<script src="scene2.js?v=0.7.0"></script>
-<script src="draw.js?v=0.7.0"></script>
+<script src="captions.js?v=0.8.0"></script>
+<script src="speech.js?v=0.8.0"></script>
+<script src="scene.js?v=0.8.0"></script>
+<script src="draw.js?v=0.8.0"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -157,10 +163,9 @@ setPlace(saved.place ?? 27);
 
 // The videos in the phone before anyone chooses their own. Each one shows one caption style.
 const DEMOS = [
-  { look: 'aesthetic', name: 'Aesthetic', video: 'demo-1.mp4', text: '0:00 Stop scrolling for a second.\n0:02.4 Everyone asks me about this one.\n0:04.4 One small jar.\n0:06 A little every morning.\n0:08.2 That is the whole routine.\n0:10 Link below.\n0:11 ' },
+  { look: 'aesthetic', name: 'Aesthetic', scene: window.CaptionPerfume, text: '0:00 Some scents you forget.\n0:02.2 This one stays with you.\n0:04.4 One spray.\n0:05.8 Warm vanilla and a little smoke.\n0:08.6 Made for golden evenings.\n0:11 ' },
   { look: 'highlight', name: 'Highlight', scene: window.CaptionScene, text: '0:00 Most people never start a channel\n0:02.8 because they wait to feel ready.\n0:05.6 You will not feel ready.\n0:08 Post the first video anyway.\n0:10.8 ' },
-  { look: 'clean', name: 'Clean', video: 'demo-3.mp4', text: '0:00 First coffee of the day.\n0:02.6 No emails yet.\n0:04.6 No calls.\n0:06.2 Just ten quiet minutes.\n0:08.6 Then we start.\n0:10.6 ' },
-  { look: 'box', name: 'Box', scene: window.CaptionScene2, text: '0:00 Three things to pack for a sunrise trip.\n0:03.2 A warm jacket.\n0:05 Hot coffee.\n0:06.8 And a friend who wakes up early.\n0:10.8 ' },
+  { look: 'clean', name: 'Clean', scene: window.CaptionNight, text: '0:00 Nobody talks about this part.\n0:02.6 The late nights.\n0:04.4 The empty roads.\n0:06.2 Keep going anyway.\n0:08.4 The city is still awake.\n0:10.8 ' },
 ];
 const DEMO_LONG = 11.4;
 for (const demo of DEMOS) demo.captions = C.cut(demo.text, { maxChars: 24, maxWords: 2, longWordAlone: true, duration: 11 }).captions;
@@ -171,10 +176,14 @@ let demoStays = false; // a demo that was picked in the bar repeats, the others 
 $('looks').replaceChildren(...DEMOS.map((demo, n) => {
   const button = document.createElement('button');
   button.type = 'button';
-  button.append(document.createElement('i'), demo.name);
+  button.append(document.createElement('i'));
+  button.setAttribute('aria-label', demo.name);
+  button.title = demo.name;
   button.onclick = () => pickLook(n);
   return button;
 }));
+$('prev').onclick = () => slide(-1);
+$('next').onclick = () => slide(1);
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
 $('words').value = saved.words ?? 'auto';
@@ -256,6 +265,10 @@ function endDemo() {
   $('vid').removeAttribute('src');
   $('vid').muted = $('vid').loop = false;
 }
+function slide(by) {
+  const at = demoAt >= 0 ? demoAt : DEMOS.findIndex((demo) => demo.look === myLook);
+  pickLook((at + by + DEMOS.length) % DEMOS.length);
+}
 function pickLook(n) {
   myLook = DEMOS[n].look;
   if (demoAt >= 0) { demoStays = true; startDemo(n); if (!playing) $('play').click(); }
@@ -265,10 +278,11 @@ function show(t = demoAt < 0 ? now() : demoClock) {
   const list = demoAt < 0 ? captions : DEMOS[demoAt].captions;
   const i = D.captionAt(list, t);
   const look = style().look;
+  $('lookname').textContent = DEMOS.find((demo) => demo.look === look).name;
   [...$('looks').children].forEach((button, n) => {
     const on = DEMOS[n].look === look;
     button.setAttribute('aria-pressed', on);
-    button.style.setProperty('--done', demoAt < 0 ? Number(on) : on ? Math.min(1, t / DEMO_LONG) : Number(!demoStays && n < demoAt));
+    button.style.setProperty('--done', demoAt < 0 ? Number(on) : on ? Math.min(1, t / DEMO_LONG) : Number(n < demoAt));
   });
   const canvas = $('say');
   const ratio = window.devicePixelRatio || 1;
@@ -367,7 +381,7 @@ async function listen() {
   if (!busy) return;
   // In some videos the sound starts a little after the picture.
   let soundStart = 0;
-  try { soundStart = await (await import('./save-video.js?v=0.7.0')).soundStartsAt(file); } catch {}
+  try { soundStart = await (await import('./save-video.js?v=0.8.0')).soundStartsAt(file); } catch {}
   if (!busy) return;
   const total = samples.length / S.RATE;
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
@@ -375,7 +389,7 @@ async function listen() {
   const parts = S.splitAudio(samples);
   const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
-  try { worker ??= new Worker('speech-worker.js?v=0.7.0', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  try { worker ??= new Worker('speech-worker.js?v=0.8.0', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
@@ -501,7 +515,7 @@ $('film').onclick = async () => {
   $('filmnote').textContent = 'Getting ready…';
   let message = 'Something went wrong while saving. Try again, or try a shorter video.';
   try {
-    const { saveVideo } = await import('./save-video.js?v=0.7.0');
+    const { saveVideo } = await import('./save-video.js?v=0.8.0');
     await D.loadFonts();
     const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,
@@ -579,7 +593,7 @@ function drawScene(ts) {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const [width, height] = [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)];
   if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-  (DEMOS[demoAt]?.scene ?? window.CaptionScene).draw(canvas.getContext('2d'), width, height, calm.matches ? 4 : ts / 1000);
+  (DEMOS[demoAt]?.scene ?? window.CaptionScene).draw(canvas.getContext('2d'), width, height, calm.matches ? 4 : demoAt >= 0 ? demoClock : ts / 1000);
 }
 requestAnimationFrame(drawScene);
 
