@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5
+
+- A Share button.
+
 ## 0.5.4
 
 - A logo, a tab icon, and a picture for shared links.
