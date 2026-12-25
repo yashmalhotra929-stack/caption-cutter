@@ -1,0 +1,85 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { cut, toSRT, toVTT, formatTime, toSeconds } = require('../captions.js');
+
+const texts = (result) => result.captions.map((c) => c.text);
+const allWords = (result) => texts(result).join(' ');
+
+function checkTimes(captions) {
+  captions.forEach((c, i) => {
+    assert.ok(c.end > c.start, 'caption ends after it starts: ' + c.text);
+    if (i) assert.ok(c.start >= captions[i - 1].end - 1e-6, 'no overlap: ' + c.text);
+  });
+}
+
+test('reads times', () => {
+  assert.equal(toSeconds('1:02:03,5'), 3723.5);
+  assert.equal(toSeconds('0:05'), 5);
+  assert.equal(formatTime(3723.5, ','), '01:02:03,500');
+  assert.equal(formatTime(59.9996, '.'), '00:01:00.000');
+});
+
+test('cuts a timestamped transcript without losing words', () => {
+  const result = cut('0:00 Most people never start because they wait to feel ready.\n0:04 You will not feel ready.');
+  assert.equal(result.kind, 'timed');
+  assert.equal(allWords(result), 'Most people never start because they wait to feel ready. You will not feel ready.');
+  texts(result).forEach((t) => assert.ok(t.length <= 24, t));
+  assert.ok(result.captions.some((c) => c.start === 4));
+  checkTimes(result.captions);
+});
+
+test('accepts times on their own line and in brackets', () => {
+  assert.equal(allWords(cut('0:00\nhello there\n0:02\nmy friend')), 'hello there my friend');
+  assert.equal(allWords(cut('[00:00] hello there\n[00:02] my friend')), 'hello there my friend');
+});
+
+test('a clock time inside the speech is kept as words', () => {
+  assert.equal(allWords(cut('5:00 I woke up at\n4:30 in the morning')), 'I woke up at 4:30 in the morning');
+});
+
+test('reads SRT, with Windows line endings', () => {
+  const result = cut('1\r\n00:00:01,000 --> 00:00:03,000\r\nHello <i>world</i>\r\n\r\n2\r\n00:00:05,000 --> 00:00:06,000\r\nBye\r\n');
+  assert.equal(result.kind, 'subtitles');
+  assert.deepEqual(texts(result), ['Hello world', 'Bye']);
+  assert.equal(result.captions[0].start, 1);
+  assert.equal(result.captions[1].start, 5);
+});
+
+test('repeated lines in a normal SRT are kept', () => {
+  assert.deepEqual(texts(cut('1\n00:00:01,000 --> 00:00:02,000\nNo.\n\n2\n00:00:02,000 --> 00:00:03,000\nNo.')), ['No.', 'No.']);
+});
+
+test('removes repeats from YouTube automatic VTT', () => {
+  const vtt = 'WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n \nhello<00:00:01.000><c> there</c>\n\n' +
+    '00:00:02.000 --> 00:00:02.010\nhello there\n \n\n00:00:02.010 --> 00:00:04.000\nhello there\nmy<00:00:03.000><c> friend</c>\n';
+  assert.equal(allWords(cut(vtt)), 'hello there my friend');
+});
+
+test('plain text fills the video length', () => {
+  const result = cut('one two three four five six seven eight nine ten', { duration: 20 });
+  assert.equal(result.kind, 'plain');
+  assert.ok(Math.abs(result.captions.at(-1).end - 20) < 1e-6);
+  checkTimes(result.captions);
+});
+
+test('removes fillers only when asked', () => {
+  assert.equal(allWords(cut('Um, this is uh great')), 'this is great');
+  assert.equal(allWords(cut('Um, this is uh great', { removeFillers: false })), 'Um, this is uh great');
+});
+
+test('works with Hindi', () => {
+  const result = cut('0:00 यह एक परीक्षण है। अब शुरू करते हैं।');
+  assert.equal(allWords(result), 'यह एक परीक्षण है। अब शुरू करते हैं।');
+  assert.ok(texts(result).includes('यह एक परीक्षण है।'));
+});
+
+test('long words and empty input do not break it', () => {
+  assert.deepEqual(texts(cut('supercalifragilistic', { maxChars: 10 })), ['supercalifragilistic']);
+  assert.deepEqual(cut('  ').captions, []);
+});
+
+test('writes SRT and VTT', () => {
+  const captions = [{ start: 0, end: 1.5, text: 'Hi' }];
+  assert.equal(toSRT(captions), '1\n00:00:00,000 --> 00:00:01,500\nHi\n');
+  assert.equal(toVTT(captions), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nHi\n');
+});

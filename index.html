@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Caption Cutter</title>
+<meta name="claude:search" content="A free caption tool for Shorts and Reels. Paste a transcript, choose how long each caption is, play it in a phone preview, fix any line, and copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1311);--ink:light-dark(#1c1210,#fff3ef);--line:light-dark(#8d7772,#927b75);--soft:light-dark(#ffece7,#35211d);--hot:#ff5a43}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px}h2{font-size:24px;margin:0;line-height:1.2}p{margin:0}
+.in{max-width:1160px;margin:auto;padding:28px 20px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,.file{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+:focus-visible,.file:focus-within{outline:3px solid #2b6cff;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--hot);color:#1c1210}
+.top .in{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:28px 48px;align-items:center}
+textarea{width:100%;height:210px;margin:6px 0 14px;padding:14px;border:0;border-radius:12px;background:#fff;color:#1c1210;resize:vertical;display:block}
+label{font-weight:500}.intro{margin-bottom:18px}
+.opts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.opts input[type=range]{width:150px;accent-color:#1c1210;vertical-align:middle;min-height:44px}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:#1c1210;vertical-align:-4px;margin:0 6px 0 0}
+.opts input[type=text]{width:84px;min-height:44px;border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#1c1210}
+.phone{width:min(250px,100%);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
+.phone video{width:100%;height:100%;object-fit:cover;display:block}
+#say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font-weight:800;font-size:23px;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000;overflow-wrap:anywhere}
+.play{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.top button,.top .file{background:#1c1210;color:#fff;border-color:#1c1210}
+.file{display:inline-flex;align-items:center;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+@media(max-width:680px){.top .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="top"><div class="in">
+<div>
+<h1>Caption Cutter</h1>
+<p class="intro">Paste a transcript. Get short, timed captions for your Short or Reel.</p>
+<label for="src">Transcript, SRT or VTT</label>
+<textarea id="src" spellcheck="false"></textarea>
+<div class="opts">
+<label for="max">Caption length <input type="range" id="max" min="10" max="42" value="24"> <span id="maxn"></span></label>
+<label for="dur">Video length <input type="text" id="dur" placeholder="0:45" autocomplete="off"></label>
+<label for="um"><input type="checkbox" id="um" checked>Remove um and uh</label>
+<label for="up"><input type="checkbox" id="up">All capitals</label>
+</div>
+</div>
+<div>
+<div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
+<div class="play"><button id="play" type="button">Play</button><label class="file" for="file">Add your video<input type="file" id="file" accept="video/*"></label></div>
+</div>
+</div></section>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.bar h2{margin-right:auto}
+#note{margin-bottom:14px}
+#list{list-style:none;margin:0;padding:0;columns:2 380px;column-gap:32px}
+#list li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;break-inside:avoid;border-bottom:1px solid var(--soft);border-radius:8px;padding:2px 6px}
+#list li.on{background:var(--soft)}
+#list input{width:100%;min-height:44px;border:0;background:none;border-radius:6px;padding:6px}
+time{font-variant-numeric:tabular-nums;font-size:14px}
+footer{background:var(--soft)}
+</style>
+<main class="in">
+<div class="bar"><h2 id="count"></h2>
+<select id="fmt" aria-label="File format"><option value="srt">SRT</option><option value="vtt">VTT</option></select>
+<button id="copy" type="button" class="main">Copy captions</button><button id="save" type="button">Download file</button></div>
+<p id="note" role="status"></p>
+<ol id="list"></ol>
+</main>
+<footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
+<script src="captions.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const C = window.CaptionCutter;
+const KEY = 'caption-cutter';
+const SAMPLE = '0:00 Um, most people never start a channel because they wait to feel ready.\n0:04 You will not feel ready. Post the first video anyway.\n0:08 Then fix one thing in the next one.';
+let captions = [], playing = false, clock = 0, last = 0, url = '';
+
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+$('src').value = saved.src ?? SAMPLE;
+$('max').value = saved.max ?? 24;
+$('dur').value = saved.dur ?? '';
+$('um').checked = saved.um ?? true;
+$('up').checked = saved.up ?? false;
+
+function cut() {
+  const dur = $('dur').value.trim();
+  const goodDur = /^\d+(:\d{1,2}){0,2}$/.test(dur);
+  const result = C.cut($('src').value, {
+    maxChars: Number($('max').value), removeFillers: $('um').checked,
+    uppercase: $('up').checked, duration: goodDur ? C.toSeconds(dur) : 0,
+  });
+  captions = result.captions;
+  $('maxn').textContent = $('max').value + ' letters';
+  $('count').textContent = captions.length + (captions.length === 1 ? ' caption' : ' captions');
+  let note = 'Click any line to fix its words.';
+  if (dur && !goodDur) note = 'Write the video length like 0:45.';
+  else if (!captions.length) note = 'Paste a transcript above to begin.';
+  else if (result.kind === 'plain') note = 'Your text has no times, so these are estimates. ' + (goodDur ? '' : 'Add the video length to get closer. ') + 'A transcript with times will match your voice better.';
+  else if ($('src').value === SAMPLE) note = 'This is a sample. Paste your own transcript above.';
+  $('note').textContent = note;
+  $('list').replaceChildren(...captions.map((c, i) => {
+    const li = document.createElement('li');
+    const time = document.createElement('time');
+    const input = document.createElement('input');
+    time.textContent = C.formatTime(c.start, '.').slice(3, 10);
+    input.value = c.text;
+    input.setAttribute('aria-label', 'Caption ' + (i + 1));
+    input.oninput = () => { c.text = input.value; show(); };
+    input.onfocus = () => { if (!playing) seek(c.start); };
+    li.append(time, input);
+    return li;
+  }));
+  show();
+  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, max: $('max').value, dur, um: $('um').checked, up: $('up').checked })); } catch {}
+}
+const now = () => (url ? $('vid').currentTime : clock);
+function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
+function show(t = now()) {
+  const i = captions.findIndex((c) => t >= c.start - 0.001 && t < c.end);
+  $('say').textContent = i < 0 ? '' : captions[i].text;
+  [...$('list').children].forEach((li, n) => li.classList.toggle('on', n === i));
+}
+function stop() { playing = false; $('play').textContent = 'Play'; $('vid').pause(); }
+function tick(ts) {
+  if (!playing) return;
+  clock += (ts - last) / 1000;
+  last = ts;
+  show();
+  if (url ? $('vid').ended : clock > (captions.at(-1)?.end ?? 0)) { stop(); seek(0); return; }
+  requestAnimationFrame(tick);
+}
+$('play').onclick = async () => {
+  if (playing) return stop();
+  if (url) { try { await $('vid').play(); } catch { $('note').textContent = 'This browser could not play that video.'; return; } }
+  playing = true;
+  $('play').textContent = 'Pause';
+  last = performance.now();
+  requestAnimationFrame(tick);
+};
+$('file').onchange = () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  stop();
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(file);
+  $('vid').src = url;
+  $('vid').hidden = false;
+};
+$('vid').onloadedmetadata = () => {
+  const s = Math.round($('vid').duration);
+  if (!Number.isFinite(s)) return;
+  $('dur').value = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  cut();
+};
+const output = () => {
+  const kept = captions.filter((c) => c.text.trim());
+  return $('fmt').value === 'srt' ? C.toSRT(kept) : C.toVTT(kept);
+};
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(output());
+    $('copy').textContent = 'Copied';
+    setTimeout(() => { $('copy').textContent = 'Copy captions'; }, 1500);
+  } catch { $('note').textContent = 'Your browser blocked copying. Try again, or use another browser.'; }
+};
+$('save').hidden = window.self !== window.top; // embedded previews block downloads
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([output()], { type: 'text/plain' }));
+  a.download = 'captions.' + $('fmt').value;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+for (const id of ['src', 'max', 'dur', 'um', 'up']) $(id).addEventListener('input', cut);
+cut();
+}
+</script>
+</body>
+</html>
