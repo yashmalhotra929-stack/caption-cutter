@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Starts captions when the sound really starts, using the pauses in the speech.
+- Three caption styles: Aesthetic, Highlight and Clean. The page starts with Aesthetic, 1 or 2 words at a time, and long words alone.
+- Captions no longer flicker in short pauses, and old captions no longer show over a new video.
+
 ## 0.2.0
 
 - Writes captions from the speech in a video, inside the browser.

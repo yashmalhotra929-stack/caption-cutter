@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { RATE, splitAudio, cleanWords, toTranscript } = require('../speech.js');
+const { RATE, splitAudio, cleanWords, alignWords, toTranscript } = require('../speech.js');
 const { cut } = require('../captions.js');
 
 test('short audio stays in one piece', () => {
@@ -37,4 +37,17 @@ test('word times reach the captions, and the transcript can be read back', () =>
   assert.deepEqual(result.captions.map((c) => [c.start, c.text]), [[61.2, 'Hello there.'], [65, 'Bye.']]);
   assert.equal(toTranscript(words), '1:01.20 Hello there.\n1:05.00 Bye.');
   assert.equal(cut(toTranscript(words)).captions.at(-1).start, 65);
+});
+
+test('moves the first word after a pause to where its sound starts', () => {
+  const samples = new Float32Array(RATE * 4);
+  for (let i = RATE * 0.5; i < RATE * 1.5; i++) samples[i] = Math.sin(i / 5) * 0.3;
+  for (let i = RATE * 2.5; i < RATE * 3.5; i++) samples[i] = Math.sin(i / 5) * 0.3;
+  const words = [{ text: 'Hello', start: 0.7, end: 2.2 }, { text: 'you', start: 2.9, end: 3.4 }];
+  const fixed = alignWords(words, samples);
+  assert.ok(Math.abs(fixed[0].start - 0.5) < 0.04 && Math.abs(fixed[0].end - 1.5) < 0.05);
+  assert.ok(Math.abs(fixed[1].start - 2.5) < 0.04);
+  assert.equal(words[1].start, 2.9);
+  const noise = new Float32Array(RATE * 4).map((_, i) => Math.sin(i / 5) * 0.3);
+  assert.deepEqual(alignWords(words, noise)[1], words[1]);
 });

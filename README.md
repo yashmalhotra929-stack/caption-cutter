@@ -18,6 +18,10 @@ Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens
 | SRT or VTT file, including YouTube automatic captions | Follows the file |
 | Plain text | Estimated. Add the video length to get closer |
 
+## Styles
+
+The preview has three caption styles: Aesthetic, Highlight and Clean. SRT and VTT files hold the words and times only, so set the look again in your video editor.
+
 ## Limits
 
 - Speech recognition uses a small model, so it can mishear names, slang, and speech over loud music. Always check the words.

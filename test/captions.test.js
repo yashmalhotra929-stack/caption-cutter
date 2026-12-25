@@ -131,3 +131,11 @@ test('does not join the end of one phrase to the start of the next', () => {
   const result = cut('we met all over the town   to race for a prize', { maxWords: 2, allowShortExtra: true });
   assert.ok(texts(result).some((t) => t.endsWith('town')));
 });
+
+test('gives a long word its own caption', () => {
+  const text = 'We finally understood why everybody was so happy.';
+  const result = cut(text, { maxWords: 2, longWordAlone: true });
+  assert.equal(allWords(result), text);
+  assert.ok(texts(result).includes('understood'));
+  texts(result).forEach((t) => assert.ok(t.split(' ').length <= 2, t));
+});

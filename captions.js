@@ -8,6 +8,7 @@
   const FILLERS = /^(um+|uh+|uhm+|erm+|hmm+)$/i;
   const SENTENCE_END = /[.?!।…]["'”’)]*$/;
   const SHORT_CAPTION = 12; // letters, including spaces: "I am so" fits
+  const LONG_WORD = 8; // letters
   const PHRASE_GAP = '  '; // two or more spaces mark where a phrase ends
   // Words that read badly at the end of a caption: "the", "to", "because"...
   const WEAK_END = /^(a|an|the|of|to|in|on|at|for|from|with|by|and|or|but|so|if|as|than|that|because|my|your|his|her|its|our|their|is|are|was|were|i|we|they|he|she)$/i;
@@ -118,7 +119,8 @@
   }
 
   // Splits a sentence into captions, choosing the cuts that read best.
-  function split(words, limit, maxWords, allowShortExtra) {
+  function split(words, limit, maxWords, allowShortExtra, longWordAlone) {
+    const long = (word) => longWordAlone && (word.text.match(/[\p{L}\p{M}\p{N}]/gu) || []).length >= LONG_WORD;
     const best = [{ cost: 0, from: 0 }];
     for (let end = 1; end <= words.length; end++) {
       let size = -1;
@@ -128,11 +130,14 @@
         const most = maxWords + (allowShortExtra && size <= SHORT_CAPTION ? 1 : 0);
         if (from < end - 1 && (size > limit || end - from > most)) break;
         if (from < end - 1 && words[from].phraseEnd) crossed++;
+        if (from < end - 1 && (long(words[from]) || long(words[end - 1]))) break;
         const empty = Math.max(0, 1 - size / limit);
-        let cost = best[from].cost + 0.3 + empty * empty + crossed;
-        if (end - from === 1 && words.length > 1) cost += 0.5;
+        const flash = words[end - 1].end - words[from].start < 0.35 && end - from < words.length ? 0.6 : 0;
+        let cost = best[from].cost + flash + 0.3 + empty * empty + crossed;
+        if (end - from === 1 && words.length > 1 && !long(words[from])) cost += 0.5;
         if (end < words.length) {
           const last = words[end - 1];
+          if (words[end].start - last.end > 0.25) cost -= 0.6; // a pause in the speech
           if (last.phraseEnd || /[,;:—–]$/.test(last.text)) cost -= 0.5;
           else if (WEAK_END.test(last.text)) cost += 0.8;
         }
@@ -162,11 +167,12 @@
     return countWords(result) <= countWords(text) * 0.7 ? result : text;
   }
 
+  // longWordAlone: a word of 8 letters or more gets its own caption
   // allowShortExtra: one word more than maxWords when the words are short
   // words: [{ text, start, end }] to use exact word times instead of the input text
   // options: words, maxChars, maxWords (0 = no limit), allowShortExtra, removeFillers, removeRepeats, uppercase, duration (seconds)
   function cut(input, options) {
-    const opts = Object.assign({ maxChars: 24, maxWords: 0, allowShortExtra: false, removeFillers: true, removeRepeats: true, uppercase: false, duration: 0 }, options);
+    const opts = Object.assign({ maxChars: 24, maxWords: 0, allowShortExtra: false, longWordAlone: false, removeFillers: true, removeRepeats: true, uppercase: false, duration: 0 }, options);
     const parsed = opts.words ? { kind: 'speech', cues: [] } : parse(input, opts.duration);
     let cues = parsed.cues;
     if (opts.removeRepeats) cues = cues.map((cue) => Object.assign({}, cue, { text: removeRepeats(cue.text) }));
@@ -188,20 +194,22 @@
       }
     });
 
-    const captions = sentences.flatMap((part) => split(part, opts.maxChars, opts.maxWords || Infinity, opts.allowShortExtra)).map((row) => {
+    const captions = sentences.flatMap((part) => split(part, opts.maxChars, opts.maxWords || Infinity, opts.allowShortExtra, opts.longWordAlone)).map((row) => {
       const text = row.map((word) => word.text).join(' ');
       return {
         start: row[0].start,
         end: row[row.length - 1].end,
         text: opts.uppercase ? text.toUpperCase() : text,
+        words: row.map((word) => ({ text: opts.uppercase ? word.text.toUpperCase() : word.text, start: word.start })),
       };
     });
 
-    // Very short captions stay up a little longer when there is room.
+    // Captions stay up until the next one when the pause is short, so the text doesn't flicker.
     captions.forEach((caption, i) => {
       const next = captions[i + 1];
-      const wanted = Math.max(caption.end, caption.start + 0.5);
-      caption.end = next ? Math.max(caption.start, Math.min(wanted, next.start)) : wanted;
+      const wanted = Math.max(caption.end + (next ? 0.3 : 0), caption.start + 0.5);
+      if (!next) caption.end = wanted;
+      else caption.end = next.start - caption.end < 0.7 ? next.start : Math.min(wanted, next.start);
     });
     return { kind: parsed.kind, captions, repeatsRemoved };
   }
@@ -223,7 +231,8 @@
       formatTime(c.start, '.') + ' --> ' + formatTime(c.end, '.') + '\n' + c.text + '\n').join('\n');
   }
 
-  const api = { cut, parse, toSRT, toVTT, formatTime, toSeconds };
+  const isWeak = (word) => WEAK_END.test(word.replace(/[^\p{L}\p{M}]/gu, ''));
+  const api = { cut, isWeak, parse, toSRT, toVTT, formatTime, toSeconds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CaptionCutter = api;
 })(typeof window !== 'undefined' ? window : globalThis);

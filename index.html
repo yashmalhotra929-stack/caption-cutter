@@ -5,7 +5,7 @@
 <title>Caption Cutter</title>
 <meta name="claude:search" content="A free caption tool for Shorts and Reels. Choose a video and it writes captions from the speech, or paste a transcript. Play them in a phone preview, fix any line, and copy an SRT or VTT subtitle file. Coral and white page with a phone on it. Also called a subtitle splitter, SRT generator or caption maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800&family=Pinyon+Script&family=Rubik:wght@400;500;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1311);--ink:light-dark(#1c1210,#fff3ef);--line:light-dark(#8d7772,#927b75);--soft:light-dark(#ffece7,#35211d);--hot:#ff5a43}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -37,8 +37,20 @@ label{font-weight:500}.intro{margin-bottom:18px}
 progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c1210}
 .phone{width:min(250px,100%);margin:auto;aspect-ratio:9/16;background:#1c1210;border:8px solid #1c1210;border-radius:34px;overflow:hidden;position:relative}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
-#say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font-weight:800;font-size:23px;line-height:1.15;text-shadow:0 2px 6px #000,0 0 2px #000;overflow-wrap:anywhere}
-.play{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#say{position:absolute;inset:auto 10px 27%;text-align:center;color:#fff;font:800 31px/1.05 'Inter Tight',Rubik,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 2px 10px rgb(0 0 0/.55)}
+#say span{display:inline-block;max-width:100%}
+#say.pop{animation:pop .16s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.88);opacity:.3}}
+#say.highlight span{-webkit-text-stroke:6px #000;paint-order:stroke fill;text-shadow:none}
+#say.highlight .now{color:#ffe14d}
+#say.aesthetic{inset:auto 8px 22%;display:flex;flex-direction:column;align-items:center;line-height:.86;letter-spacing:-.045em;color:#fffaf5}
+#say.aesthetic span{white-space:nowrap;opacity:0;transform:translateY(14px);filter:blur(5px);transition:opacity .13s,transform .2s cubic-bezier(.2,.9,.3,1),filter .16s}
+#say.aesthetic .said{opacity:1;transform:none;filter:none}
+#say.aesthetic .fancy{font:400 50px/.8 'Pinyon Script',cursive;letter-spacing:0;padding:0 .2em;z-index:1}
+#say.aesthetic .fancy:first-child{margin:0 34% -5px 0}#say.aesthetic .fancy:last-child{margin:2px 0 0 34%}
+@media(prefers-reduced-motion:reduce){#say.pop{animation:none}#say.aesthetic span{transition:none}}
+.play select{border:0;background:#fff;color:#1c1210}
+.play{align-items:center;display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .top button,.top .file{background:#1c1210;color:#fff;border-color:#1c1210}
 .file{display:inline-flex;align-items:center;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 @media(max-width:680px){.top .in{grid-template-columns:minmax(0,1fr)}}
@@ -58,7 +70,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 <label for="src">Or paste a transcript, SRT or VTT</label>
 <textarea id="src" spellcheck="false"></textarea>
 <div class="opts">
-<label for="words">Words at a time <select id="words"><option value="auto" selected>1 or 2, 3 if short</option><option value="1">1</option><option value="2">Up to 2</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="0">No limit</option></select></label>
+<label for="words">Words at a time <select id="words"><option value="auto" selected>1 or 2, long words alone</option><option value="1">1</option><option value="2">Up to 2</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="0">No limit</option></select></label>
 <label for="max">Longest caption <input type="range" id="max" min="10" max="42" value="24"> <span id="maxn"></span></label>
 <label for="dur">Video length <input type="text" id="dur" placeholder="0:45" autocomplete="off"></label>
 <label for="um"><input type="checkbox" id="um" checked>Remove um and uh</label>
@@ -68,7 +80,7 @@ progress{display:block;width:100%;height:12px;margin-top:12px;accent-color:#1c12
 </div>
 <div>
 <div class="phone"><video id="vid" playsinline hidden></video><div id="say"></div></div>
-<div class="play"><button id="play" type="button">Play</button></div>
+<div class="play"><button id="play" type="button">Play</button><label for="look">Style <select id="look"><option value="aesthetic">Aesthetic</option><option value="highlight">Highlight</option><option value="clean">Clean</option></select></label></div>
 </div>
 </div></section>
 <style>
@@ -102,11 +114,12 @@ const MAX_MINUTES = 10;
 const MODEL_BYTES = 80e6;
 const SAMPLE = '0:00 Um, most people never start a channel because they wait to feel ready.\n0:04 You will not feel ready. Post the first video anyway.\n0:08 Then fix one thing in the next one.';
 let captions = [], playing = false, clock = 0, last = 0, url = '';
-let media = null, spoken = null, worker = null, busy = false;
+let media = null, spoken = null, worker = null, busy = false, drawn = '';
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 $('lang').replaceChildren(...LANGUAGES.map((name) => new Option(name, name.toLowerCase())));
 $('lang').value = saved.lang ?? 'english';
+$('look').value = saved.look ?? 'aesthetic';
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
 $('words').value = saved.words ?? 'auto';
@@ -123,10 +136,11 @@ function cut() {
   const result = C.cut($('src').value, {
     words: exact ? spoken.words : null,
     maxChars: Number($('max').value), maxWords: $('words').value === 'auto' ? 2 : Number($('words').value),
-    allowShortExtra: $('words').value === 'auto', removeFillers: $('um').checked, removeRepeats: $('rep').checked,
+    longWordAlone: $('words').value === 'auto', removeFillers: $('um').checked, removeRepeats: $('rep').checked,
     uppercase: $('up').checked, duration: goodDur ? C.toSeconds(dur) : 0,
   });
   captions = result.captions;
+  drawn = '';
   $('maxn').textContent = $('max').value + ' letters';
   $('count').textContent = captions.length + (captions.length === 1 ? ' caption' : ' captions');
   let note = 'Click any line to fix its words.';
@@ -144,20 +158,62 @@ function cut() {
     time.textContent = C.formatTime(c.start, '.').slice(3, 10);
     input.value = c.text;
     input.setAttribute('aria-label', 'Caption ' + (i + 1));
-    input.oninput = () => { c.text = input.value; show(); };
+    input.oninput = () => { c.text = input.value; c.words = null; drawn = ''; show(); };
     input.onfocus = () => { if (!playing) seek(c.start); };
     li.append(time, input);
     return li;
   }));
   show();
-  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, lang: $('lang').value, look: $('look').value, max: $('max').value, words: $('words').value, dur, um: $('um').checked, up: $('up').checked, rep: $('rep').checked })); } catch {}
 }
 const now = () => (url ? $('vid').currentTime : clock);
 function seek(t) { clock = t; if (url) $('vid').currentTime = t; show(t); }
 function show(t = now()) {
   const i = captions.findIndex((c) => t >= c.start - 0.001 && t < c.end);
-  $('say').textContent = i < 0 ? '' : captions[i].text;
+  draw(i, t);
   [...$('list').children].forEach((li, n) => li.classList.toggle('on', n === i));
+}
+// Aesthetic style: the key word is bold and as big as fits, a small word beside it is in script.
+function arrange(spans, list) {
+  const room = $('say').clientWidth;
+  const weak = list.map((word) => list.length > 1 && C.isWeak(word.text));
+  if (weak.every(Boolean)) weak[weak.length - 1] = false;
+  spans.forEach((span, n) => {
+    if (weak[n]) { span.className = 'fancy'; return; }
+    const biggest = list.length > 2 ? 40 : 66;
+    span.style.fontSize = biggest + 'px';
+    const width = span.scrollWidth || room;
+    let size = Math.min(biggest, (biggest * room * 0.97) / width);
+    if (list.length === 2 && n === 0 && !weak[1]) { size = Math.min(size, 38); span.style.fontWeight = 500; } // quiet, then loud
+    span.style.fontSize = size + 'px';
+  });
+}
+// Shows one caption, with the word being spoken marked.
+function draw(i, t) {
+  const say = $('say');
+  const c = captions[i];
+  const look = $('look').value;
+  const key = c ? i + look + c.text : '';
+  if (key !== drawn) {
+    drawn = key;
+    const list = c ? c.words || c.text.split(' ').map((text) => ({ text, start: Infinity })) : [];
+    say.replaceChildren(...list.flatMap((word, n) => {
+      const span = document.createElement('span');
+      span.textContent = word.text;
+      return n ? [' ', span] : [span];
+    }));
+    say.className = look;
+    void say.offsetWidth; // restarts the animation
+    if (c && look !== 'aesthetic') say.classList.add('pop');
+    if (look === 'aesthetic') arrange([...say.children], list);
+  }
+  if (!c) return;
+  if (look === 'aesthetic') { // each word arrives as it is spoken
+    [...say.children].forEach((span, n) => span.classList.toggle('said', !n || !c.words || c.words[n].start <= t + 0.04));
+  }
+  if (!c.words) return;
+  const now = c.words.findLastIndex((word) => word.start <= t + 0.02);
+  [...say.children].forEach((span, n) => span.classList.toggle('now', n === now));
 }
 function stop() { playing = false; $('play').textContent = 'Play'; $('vid').pause(); }
 function tick(ts) {
@@ -188,6 +244,7 @@ function setMedia(file) {
   $('vid').src = url;
   $('vid').hidden = false;
   $('listen').disabled = busy;
+  if (!busy) { $('src').value = ''; spoken = null; cut(); } // no old captions over a new video
   $('stage').textContent = 'Ready: ' + (file.name || 'sample') + '. Press Write captions.';
 }
 $('vid').onloadedmetadata = () => {
@@ -209,6 +266,7 @@ async function decode(file) {
 function setBusy(on) {
   busy = on;
   $('listen').disabled = on || !media;
+  $('play').disabled = on;
   $('sample').disabled = $('file').disabled = $('lang').disabled = on;
   $('cancel').hidden = $('bar').hidden = !on;
   if (on) $('bar').removeAttribute('value');
@@ -217,6 +275,7 @@ function finish(message) { setBusy(false); $('stage').textContent = message; }
 function quit(message) { worker?.terminate(); worker = null; finish(message); }
 async function listen() {
   if (busy || !media) return;
+  stop();
   const file = media;
   setBusy(true);
   $('stage').textContent = 'Reading the sound…';
@@ -242,7 +301,8 @@ async function listen() {
       words.push(...S.cleanWords(data.chunks, part.from / S.RATE, (part.to - part.from) / S.RATE));
     } else if (data.type === 'done') {
       if (!words.length) return finish('No speech was found in that video.');
-      spoken = { words, text: S.toTranscript(words) };
+      const aligned = S.alignWords(words, samples);
+      spoken = { words: aligned, text: S.toTranscript(aligned) };
       $('src').value = spoken.text;
       cut();
       seek(0);
@@ -267,7 +327,7 @@ $('sample').onclick = async () => {
     listen();
   } catch { $('stage').textContent = 'The sample could not load. Choose your own video instead.'; }
 };
-$('lang').onchange = cut;
+$('lang').onchange = $('look').onchange = () => { drawn = ''; cut(); };
 if (window.self !== window.top) { // the speech model cannot load inside embedded previews
   $('hear').hidden = true;
   $('full').hidden = false;

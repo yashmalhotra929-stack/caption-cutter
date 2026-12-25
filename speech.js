@@ -56,6 +56,49 @@
     return words;
   }
 
+  // Finds the moments where sound starts again after a short silence.
+  // Returns [{ at, silentFrom }] in seconds.
+  function findOnsets(samples) {
+    const hop = RATE / 100;
+    const levels = [];
+    for (let at = 0; at + 2 * hop <= samples.length; at += hop) levels.push(loudness(samples, at, at + 2 * hop));
+    const sorted = [...levels].sort((a, b) => a - b);
+    const quiet = sorted[Math.floor(sorted.length * 0.1)] || 0;
+    const loud = sorted[Math.floor(sorted.length * 0.95)] || 0;
+    const limit = Math.max(quiet * 2.5, loud * 0.1);
+    if (loud < limit * 1.5) return []; // steady noise or music: no clear silences
+    const onsets = [];
+    let silent = 15; // hundredths of a second; the start of the audio counts as silence
+    for (let i = 0; i < levels.length; i++) {
+      if (levels[i] < limit) { silent++; continue; }
+      const lasts = levels.slice(i, i + 6).filter((level) => level >= limit).length >= 5;
+      if (silent >= 15 && lasts) onsets.push({ at: i / 100, silentFrom: Math.max(0, i - silent) / 100 });
+      if (silent < 15 || lasts) silent = 0;
+    }
+    return onsets;
+  }
+
+  // The model's word times can be off after a pause. This moves the first word after each
+  // pause to the moment its sound really starts.
+  function alignWords(words, samples) {
+    const fixed = words.map((word) => ({ ...word }));
+    for (const { at: onset, silentFrom } of findOnsets(samples)) {
+      let nearest = -1;
+      let distance = 0.6;
+      fixed.forEach((word, i) => {
+        const away = Math.abs(word.start - onset);
+        if (away < distance) { nearest = i; distance = away; }
+      });
+      if (nearest < 0) continue;
+      const word = fixed[nearest];
+      const before = fixed[nearest - 1];
+      if (onset > word.end - 0.05 || (before && onset < before.start + 0.08)) continue;
+      word.start = onset;
+      if (before && before.end > silentFrom) before.end = Math.max(before.start + 0.08, silentFrom);
+    }
+    return fixed;
+  }
+
   // Writes the words as "0:04.20 words here" lines that people can read and edit.
   function toTranscript(words) {
     const lines = [];
@@ -75,7 +118,7 @@
     return lines.join('\n');
   }
 
-  const api = { RATE, loudness, splitAudio, cleanWords, toTranscript };
+  const api = { RATE, loudness, splitAudio, cleanWords, findOnsets, alignWords, toTranscript };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CaptionSpeech = api;
 })(typeof window !== 'undefined' ? window : globalThis);
