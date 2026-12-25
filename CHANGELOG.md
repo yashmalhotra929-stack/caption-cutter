@@ -2,7 +2,7 @@
 
 ## 0.1.1
 
-- Adds a limit on words per caption. The page starts at 2.
+- Adds a limit on words per caption. The page starts at 1 or 2 words, or 3 when they are short.
 - Removes phrases that some YouTube transcripts give twice.
 - Cuts captions where phrases end, and avoids ending on words like "the" and "to".
 

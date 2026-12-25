@@ -46,7 +46,7 @@ label{font-weight:500}.intro{margin-bottom:18px}
 <label for="src">Transcript, SRT or VTT</label>
 <textarea id="src" spellcheck="false"></textarea>
 <div class="opts">
-<label for="words">Words at a time <select id="words"><option value="1">1</option><option value="2" selected>Up to 2</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="0">No limit</option></select></label>
+<label for="words">Words at a time <select id="words"><option value="auto" selected>1 or 2, 3 if short</option><option value="1">1</option><option value="2">Up to 2</option><option value="3">Up to 3</option><option value="4">Up to 4</option><option value="0">No limit</option></select></label>
 <label for="max">Longest caption <input type="range" id="max" min="10" max="42" value="24"> <span id="maxn"></span></label>
 <label for="dur">Video length <input type="text" id="dur" placeholder="0:45" autocomplete="off"></label>
 <label for="um"><input type="checkbox" id="um" checked>Remove um and uh</label>
@@ -89,7 +89,7 @@ let captions = [], playing = false, clock = 0, last = 0, url = '';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 $('src').value = saved.src ?? SAMPLE;
 $('max').value = saved.max ?? 24;
-$('words').value = saved.words ?? 2;
+$('words').value = saved.words ?? 'auto';
 $('dur').value = saved.dur ?? '';
 $('um').checked = saved.um ?? true;
 $('up').checked = saved.up ?? false;
@@ -99,7 +99,8 @@ function cut() {
   const dur = $('dur').value.trim();
   const goodDur = /^\d+(:\d{1,2}){0,2}$/.test(dur);
   const result = C.cut($('src').value, {
-    maxChars: Number($('max').value), maxWords: Number($('words').value), removeFillers: $('um').checked, removeRepeats: $('rep').checked,
+    maxChars: Number($('max').value), maxWords: $('words').value === 'auto' ? 2 : Number($('words').value),
+    allowShortExtra: $('words').value === 'auto', removeFillers: $('um').checked, removeRepeats: $('rep').checked,
     uppercase: $('up').checked, duration: goodDur ? C.toSeconds(dur) : 0,
   });
   captions = result.captions;

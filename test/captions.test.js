@@ -117,3 +117,17 @@ test('limits the words in each caption', () => {
   texts(result).forEach((t) => assert.ok(t.split(' ').length <= 2, t));
   checkTimes(result.captions);
 });
+
+test('allows a third word only when the words are short', () => {
+  const text = 'I am so happy because everybody finally understood what we had to do.';
+  const result = cut(text, { maxWords: 2, allowShortExtra: true });
+  assert.equal(allWords(result), text);
+  const counts = texts(result).map((t) => t.split(' ').length);
+  assert.ok(counts.includes(3));
+  texts(result).forEach((t, i) => assert.ok(counts[i] <= 2 || (counts[i] === 3 && t.length <= 12), t));
+});
+
+test('does not join the end of one phrase to the start of the next', () => {
+  const result = cut('we met all over the town   to race for a prize', { maxWords: 2, allowShortExtra: true });
+  assert.ok(texts(result).some((t) => t.endsWith('town')));
+});
