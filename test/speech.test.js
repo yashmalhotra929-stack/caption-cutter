@@ -92,8 +92,8 @@ test('finds exact times from the letters', () => {
   put(60, 7); put(63, 15); put(66, 15); // ALL at 1.2 s
   const words = [{ text: 'Hi,', start: 0.7, end: 1 }, { text: 'all', start: 1.6, end: 1.8 }];
   const fixed = exactTimes(words, logits, size, new Float32Array(RATE * 2));
-  assert.ok(Math.abs(fixed[0].start - 0.35) < 1e-6, String(fixed[0].start));
-  assert.ok(Math.abs(fixed[1].start - 1.15) < 1e-6, String(fixed[1].start));
+  assert.ok(Math.abs(fixed[0].start - 0.32) < 1e-6, String(fixed[0].start));
+  assert.ok(Math.abs(fixed[1].start - 1.12) < 1e-6, String(fixed[1].start));
   assert.ok(fixed[0].end <= fixed[1].start);
   assert.equal(exactTimes([{ text: 'zebra', start: 0, end: 1 }], logits, size, new Float32Array(RATE * 2)), null);
   assert.equal(exactTimes([], logits, size, new Float32Array(10)), null);

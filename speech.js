@@ -138,7 +138,7 @@
   // The words are already known, so this finds the times that fit their letters best.
 
   const FRAME = 0.02;
-  const LEAD = 0.05; // captions show this much before the word: slightly early looks right, late does not
+  const LEAD = 0.08; // captions show this much before the word: slightly early looks right, late does not
   const LETTERS = { ' ': 4, E: 5, T: 6, A: 7, O: 8, N: 9, I: 10, H: 11, S: 12, R: 13, D: 14, L: 15, U: 16, M: 17, W: 18, C: 19, F: 20, G: 21, Y: 22, P: 23, B: 24, V: 25, K: 26, "'": 27, X: 28, J: 29, Q: 30, Z: 31 };
   const BLANK = 0;
   const ANY = -1; // a sound that cannot be spelled, such as a word in another script
@@ -249,13 +249,13 @@
     const onsets = findOnsets(samples);
     const starts = fit.map((word, i) => {
       // After a pause, the sound of a word can start just before its first clear letter.
-      const onset = onsets.find(({ at }) => at < word.start && word.start - at < 0.2 && (!i || fit[i - 1].end <= at + 0.04));
+      const onset = onsets.findLast(({ at }) => at < word.start && word.start - at < 0.4 && (!i || fit[i - 1].end <= at + 0.04));
       return onset ? onset.at : word.start;
     });
     return words.map((word, i) => {
       const start = Math.max(0, starts[i] - LEAD);
       const end = Math.min(fit[i].end, i + 1 < words.length ? Math.max(0, starts[i + 1] - LEAD) : Infinity);
-      return { ...word, start, end: Math.max(start + 0.04, end) };
+      return { ...word, start, end: Math.max(start + 0.04, end), score: fit[i].score };
     });
   }
 
