@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- The bar in the phone is now a row of dots at the bottom. The dot of the current video is wider and fills up as it plays.
+
 ## 0.8.0
 
 - The style bar is now inside the phone, with arrows on both sides to slide between styles.
