@@ -71,3 +71,16 @@ export async function saveVideo(file, drawOn, { onProgress, signal }) {
     input.dispose();
   }
 }
+
+// Seconds between the start of the video and the start of its sound. Very small gaps are normal and count as 0.
+export async function soundStartsAt(file) {
+  const M = await import(LIBRARY);
+  const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    const start = track ? await track.getFirstTimestamp() : 0;
+    return start > 0.06 && start < 30 ? start : 0;
+  } finally {
+    input.dispose();
+  }
+}

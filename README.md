@@ -20,7 +20,7 @@ Turn a video into short, timed captions for Shorts, Reels and TikTok. It listens
 
 ## Save your video
 
-Pick a style (Aesthetic, Highlight or Clean), drag the sliders for size and place, then press Save video with captions. You get a new video file with the captions on it. It needs a recent Chrome, Edge or Safari. Videos larger than 1920 pixels are made smaller.
+Pick a style (Aesthetic, Highlight or Clean), drag the sliders for size, place and timing, then press Save video with captions. You get a new video file with the captions on it. It needs a recent Chrome, Edge or Safari. Videos larger than 1920 pixels are made smaller.
 
 SRT and VTT files hold the words and times only, not the style.
 

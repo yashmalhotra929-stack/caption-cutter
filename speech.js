@@ -78,23 +78,57 @@
     return onsets;
   }
 
-  // The model's word times can be off after a pause. This moves the first word after each
-  // pause to the moment its sound really starts.
+  // The model reports words late, usually by 0.1 to 0.5 seconds. The pauses in the speech show how late:
+  // the first word after a pause is moved to where its sound starts, and the words between
+  // pauses are moved earlier by the usual amount.
+  const USUAL_LAG = 0.2;
+  const LETTER = 0.05; // the shortest time a letter takes to say, in fast speech
+
   function alignWords(words, samples) {
-    const fixed = words.map((word) => ({ ...word }));
-    for (const { at: onset, silentFrom } of findOnsets(samples)) {
+    const onsets = findOnsets(samples);
+    const anchors = new Map(); // word number -> onset
+    for (const onset of onsets) {
       let nearest = -1;
-      let distance = 0.6;
-      fixed.forEach((word, i) => {
-        const away = Math.abs(word.start - onset);
+      let distance = Infinity;
+      words.forEach((word, i) => {
+        const lag = word.start - onset.at;
+        if (lag < -0.12 || lag > 0.6) return; // the model is late, hardly ever early
+        // The word before must have been said before the silence.
+        if (i && words[i - 1].start - USUAL_LAG > onset.silentFrom) return;
+        const away = Math.abs(lag - USUAL_LAG);
         if (away < distance) { nearest = i; distance = away; }
       });
-      if (nearest < 0) continue;
-      const word = fixed[nearest];
-      const before = fixed[nearest - 1];
-      if (onset > word.end - 0.05 || (before && onset < before.start + 0.08)) continue;
-      word.start = onset;
-      if (before && before.end > silentFrom) before.end = Math.max(before.start + 0.08, silentFrom);
+      if (nearest >= 0 && !anchors.has(nearest)) anchors.set(nearest, onset);
+    }
+    const lags = [...anchors].map(([i, onset]) => words[i].start - onset.at).sort((a, b) => a - b);
+    const middle = lags.length >= 3 ? lags[Math.floor(lags.length / 2)] : USUAL_LAG;
+    const shift = Math.min(0.3, Math.max(0.1, middle * 0.8));
+
+    const fixed = words.map((word, i) => {
+      const start = anchors.has(i) ? anchors.get(i).at : Math.max(0, word.start - shift);
+      return { ...word, start, end: Math.max(start + 0.05, word.end - (anchors.has(i) ? 0 : shift * 0.5)) };
+    });
+    // Words must fit before the silence that follows them, and stay in order.
+    let limit = Infinity;
+    for (let i = fixed.length - 1; i >= 0; i--) {
+      const next = fixed[i + 1];
+      if (next) {
+        const pause = anchors.get(i + 1);
+        limit = pause ? pause.silentFrom : next.start;
+        fixed[i].end = Math.min(fixed[i].end, limit);
+      }
+      if (anchors.has(i)) { fixed[i].end = Math.max(fixed[i].end, fixed[i].start + 0.05); continue; }
+      const letters = (words[i].text.match(/[\p{L}\p{N}]/gu) || []).length;
+      const previous = fixed[i - 1];
+      if (anchors.has(i + 1)) fixed[i].start = Math.min(fixed[i].start, limit - letters * LETTER);
+      fixed[i].start = Math.max(0, Math.min(fixed[i].start, limit - 0.05));
+      if (previous && anchors.has(i - 1)) fixed[i].start = Math.max(fixed[i].start, previous.start + 0.08);
+      fixed[i].end = Math.max(fixed[i].end, fixed[i].start + 0.05);
+    }
+    for (let i = 1; i < fixed.length; i++) {
+      fixed[i].start = Math.max(fixed[i].start, fixed[i - 1].start + 0.04);
+      fixed[i - 1].end = Math.max(fixed[i - 1].start + 0.03, Math.min(fixed[i - 1].end, fixed[i].start));
+      fixed[i].end = Math.max(fixed[i].end, fixed[i].start + 0.05);
     }
     return fixed;
   }

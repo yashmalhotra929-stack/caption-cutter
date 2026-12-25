@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Much closer word timing: about 0.05 seconds from the voice on the sample clip, down from about 0.2.
+- A timing slider to move all captions earlier or later.
+- Handles videos where the sound starts after the picture.
+
 ## 0.4.0
 
 - Saves the video with the captions on it, inside the browser.

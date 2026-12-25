@@ -49,5 +49,24 @@ test('moves the first word after a pause to where its sound starts', () => {
   assert.ok(Math.abs(fixed[1].start - 2.5) < 0.04);
   assert.equal(words[1].start, 2.9);
   const noise = new Float32Array(RATE * 4).map((_, i) => Math.sin(i / 5) * 0.3);
-  assert.deepEqual(alignWords(words, noise)[1], words[1]);
+  // With no pauses to measure, words move earlier by the usual amount.
+  const moved = alignWords(words, noise)[1].start;
+  assert.ok(moved > 2.6 && moved < 2.85, String(moved));
+});
+
+
+test('keeps every word in order and with some length', () => {
+  const samples = new Float32Array(RATE * 6);
+  for (const [from, to] of [[0.3, 2], [3, 5]]) for (let i = RATE * from; i < RATE * to; i++) samples[i] = Math.sin(i / 5) * 0.3;
+  const words = ['one', 'two', 'three', 'extraordinary', 'four', 'five', 'six'].map((text, i) => {
+    const start = [0.5, 0.9, 1.3, 1.95, 3.3, 3.7, 4.2][i];
+    return { text, start, end: start + 0.3 };
+  });
+  const fixed = alignWords(words, samples);
+  fixed.forEach((word, i) => {
+    assert.ok(word.end > word.start, word.text);
+    if (i) assert.ok(word.start >= fixed[i - 1].start + 0.03 && fixed[i - 1].end <= word.start + 1e-9, word.text);
+  });
+  assert.ok(fixed[3].start < 1.5, 'a long word starts early enough to fit before the pause');
+  assert.ok(Math.abs(fixed[4].start - 3) < 0.04);
 });
