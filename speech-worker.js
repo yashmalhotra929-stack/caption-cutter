@@ -1,7 +1,7 @@
 // Listens to speech inside the browser. No audio leaves the computer.
 // Whisper writes the words. For English, a second model then finds exactly when each word is spoken.
 import { pipeline, env, AutoProcessor, AutoModelForCTC } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-import './speech.js';
+import './speech.js?v=0.5.1';
 
 const S = self.CaptionSpeech;
 env.allowLocalModels = false;
@@ -42,13 +42,15 @@ onmessage = async ({ data }) => {
       const result = await listener(samples, { language: data.language, task: 'transcribe', return_timestamps: 'word' });
       const words = S.cleanWords(result.chunks, 0, samples.length / S.RATE);
       let timed = null;
+      let letters;
       if (exact && timer && words.length) {
         try {
           const { data: logits, size } = await timer(samples);
+          if (data.debug) letters = S.readLetters(logits, size);
           timed = S.exactTimes(words, logits, size, samples);
         } catch (error) { console.warn(error); }
       }
-      postMessage({ type: 'words', piece: i, exact: !!timed, words: timed || S.alignWords(words, samples) });
+      postMessage({ type: 'words', piece: i, letters, exact: !!timed, words: timed || S.alignWords(words, samples) });
     }
     postMessage({ type: 'done' });
   } catch (error) {

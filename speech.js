@@ -175,6 +175,21 @@
       .replace(/[^A-Z' ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  // What the letter model hears by itself, with a time mark every second. For checking.
+  function readLetters(logits, size) {
+    const names = Object.fromEntries(Object.entries(LETTERS).map(([name, id]) => [id, name]));
+    let text = '';
+    let last = BLANK;
+    for (let f = 0; f * size < logits.length; f++) {
+      if (f % 50 === 0) text += '[' + f / 50 + ']';
+      let top = 0;
+      for (let i = 1; i < size; i++) if (logits[f * size + i] > logits[f * size + top]) top = i;
+      if (top !== last && names[top]) text += names[top];
+      last = top;
+    }
+    return text;
+  }
+
   // logits: one row of `size` numbers for each frame. Returns [{ start, end, score }] in seconds, or null.
   function fitWords(texts, logits, size) {
     const frames = Math.floor(logits.length / size);
@@ -278,7 +293,7 @@
     return lines.join('\n');
   }
 
-  const api = { RATE, loudness, splitAudio, cleanWords, findOnsets, alignWords, spell, fitWords, exactTimes, toTranscript };
+  const api = { RATE, loudness, splitAudio, cleanWords, findOnsets, alignWords, spell, readLetters, fitWords, exactTimes, toTranscript };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CaptionSpeech = api;
 })(typeof window !== 'undefined' ? window : globalThis);

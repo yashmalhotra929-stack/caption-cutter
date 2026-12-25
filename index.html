@@ -95,9 +95,9 @@ footer{background:var(--soft)}
 <ol id="list"></ol>
 </main>
 <footer><div class="in"><p>Your transcript and video stay in your browser. Nothing is uploaded. Changing the transcript or options cuts the captions again and replaces your line edits.</p></div></footer>
-<script src="captions.js"></script>
-<script src="speech.js"></script>
-<script src="draw.js"></script>
+<script src="captions.js?v=0.5.1"></script>
+<script src="speech.js?v=0.5.1"></script>
+<script src="draw.js?v=0.5.1"></script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -268,7 +268,7 @@ async function listen() {
   if (!busy) return;
   // In some videos the sound starts a little after the picture.
   let soundStart = 0;
-  try { soundStart = await (await import('./save-video.js')).soundStartsAt(file); } catch {}
+  try { soundStart = await (await import('./save-video.js?v=0.5.1')).soundStartsAt(file); } catch {}
   if (!busy) return;
   const total = samples.length / S.RATE;
   if (total > MAX_MINUTES * 60) return finish('That video is too long. The limit is ' + MAX_MINUTES + ' minutes.');
@@ -276,7 +276,7 @@ async function listen() {
   const parts = S.splitAudio(samples);
   const size = $('lang').value === 'english' ? 175 : 80; // megabytes to download the first time
   const words = [];
-  try { worker ??= new Worker('speech-worker.js', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
+  try { worker ??= new Worker('speech-worker.js?v=0.5.1', { type: 'module' }); } catch { return finish('This browser cannot run the speech tool. Paste a transcript instead.'); }
   worker.onerror = () => quit('The speech tool could not start. Check your internet connection and try again.');
   worker.onmessage = ({ data }) => {
     if (data.type === 'download') {
@@ -325,7 +325,7 @@ $('film').onclick = async () => {
   $('filmnote').textContent = 'Getting ready…';
   let message = 'Something went wrong while saving. Try again, or try a shorter video.';
   try {
-    const { saveVideo } = await import('./save-video.js');
+    const { saveVideo } = await import('./save-video.js?v=0.5.1');
     await D.loadFonts();
     const made = await saveVideo(file, (ctx, width, height, t) => drawOn(ctx, width, height, t, list, look), {
       signal: saving.signal,

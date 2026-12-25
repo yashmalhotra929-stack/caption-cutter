@@ -15,7 +15,9 @@
 <pre id="more"></pre>
 <h2>Everything heard, with how well the sound fits</h2>
 <pre id="heard"></pre>
-<script src="../speech.js"></script>
+<h2>What the letter model hears</h2>
+<pre id="letters"></pre>
+<script src="../speech.js?v=0.5.1"></script>
 <script>
 const S = window.CaptionSpeech;
 const $ = (id) => document.getElementById(id);
@@ -46,10 +48,12 @@ $('go').onclick = async () => {
   const parts = S.splitAudio(samples);
   const words = [];
   const exact = [];
-  const worker = new Worker('../speech-worker.js', { type: 'module' });
+  const letters = [];
+  const worker = new Worker('../speech-worker.js?v=0.5.1', { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'words') {
       exact.push(data.exact);
+      letters.push(data.letters);
       words.push(...data.words.map((w) => ({ ...w, start: w.start + parts[data.piece].from / S.RATE })));
       $('out').textContent = 'Part ' + (data.piece + 1) + ' of ' + parts.length;
     } else if (data.type === 'error') $('out').textContent = 'Error: ' + data.message;
@@ -62,13 +66,14 @@ $('go').onclick = async () => {
         ' s, average ' + (size.reduce((a, b) => a + b, 0) / size.length).toFixed(3) + ' s, 95% within ' + size[Math.floor(size.length * 0.95)].toFixed(2) +
         ' s. More than 0.1 s late: ' + share((e) => e > 0.1) + '. More than 0.2 s early: ' + share((e) => e < -0.2) +
         '. Exact parts: ' + exact.filter(Boolean).length + ' of ' + exact.length + '. Time: ' + Math.round((performance.now() - began) / 1000) + ' s for ' + Math.round(samples.length / S.RATE) + ' s of sound.';
+      $('letters').textContent = letters.join('\n\n');
       $('heard').textContent = words.map((w) => w.text + ' ' + w.start.toFixed(2) + (w.score === undefined ? '' : ' (' + w.score.toFixed(1) + ')')).join(' | ');
       $('more').textContent = pairs.map(([i, j], n) => words[i].text + ' ' + real[j][1].toFixed(2) + ' ' + (errors[n] >= 0 ? '+' : '') + errors[n].toFixed(2)).join(' | ');
     }
   };
   worker.onerror = (e) => { $('out').textContent = 'Error: ' + e.message; };
   const pieces = parts.map((p) => samples.slice(p.from, p.to));
-  worker.postMessage({ pieces, language: 'english' }, pieces.map((p) => p.buffer));
+  worker.postMessage({ pieces, language: 'english', debug: true }, pieces.map((p) => p.buffer));
 };
 </script>
 </body>
