@@ -8,3 +8,5 @@
 2. Run the tests with Node 20 or newer: `node --test`
 3. If you change the timing, open `bench/` on a local web server and compare the numbers before and after.
 4. Add a test for any change to the logic, then open a pull request.
+
+Before a release, change the version in `package.json` and run `./version.sh`, so browsers load the new files.

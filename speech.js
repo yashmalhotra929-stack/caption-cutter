@@ -47,6 +47,11 @@
       if (/[\])♪][.,!?]*$/.test(text)) sound = false;
       if (skip) continue;
       const last = words[words.length - 1];
+      if (last && /^-[\p{L}\p{N}]/u.test(text)) { // "cold" + "-hearted"
+        last.text += text;
+        last.end = offset + Math.max(last.end - offset, Math.min(length, chunk.timestamp[1] ?? length));
+        continue;
+      }
       const start = Math.min(length, Math.max(last ? last.end - offset : 0, chunk.timestamp[0] ?? 0));
       let end = Math.min(length, chunk.timestamp[1] ?? length);
       if (end - start > 1.5) end = start + 1; // the model sometimes stretches a word over a pause

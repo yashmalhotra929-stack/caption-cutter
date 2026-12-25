@@ -119,3 +119,8 @@ test('hears letters in short pieces, with every frame in its place', async () =>
     assert.ok(Math.abs(logits[f * 32 + 1] - samples[f * 320]) < 1e-6, 'frame ' + f);
   }
 });
+
+test('keeps hyphenated words together', () => {
+  const words = cleanWords([{ text: ' cold', timestamp: [0, 0.3] }, { text: '-hearted', timestamp: [0.3, 0.9] }, { text: ' man', timestamp: [0.9, 1.2] }], 0, 5);
+  assert.deepEqual(words.map((w) => [w.text, w.end]), [['cold-hearted', 0.9], ['man', 1.2]]);
+});

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+- Word times on the timing check: 95% within 0.07 seconds of the voice.
+- Browsers now always load the newest files after an update.
+- Hyphenated words stay together.
+
 ## 0.5.0
 
 - English captions use a second model that finds exactly when each word is spoken.
